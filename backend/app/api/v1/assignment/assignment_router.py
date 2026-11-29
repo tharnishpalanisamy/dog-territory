@@ -1,7 +1,5 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
-
 from app.core import UserRole
 from app.dependencies import (
     get_work_assignment_service,
@@ -18,6 +16,7 @@ from app.schemas import (
     UpdateAssignmentStatus,
     WorkAssignmentCreate,
     WorkAssignmentDetailResponse,
+    WorkAssignmentFilter,
     WorkAssignmentFilterParams,
     WorkAssignmentResponse,
     WorkAssignmentSummaryResponse,
@@ -27,6 +26,7 @@ from app.services.protocol import (
     WorkAssignmentServiceProtocol,
     WorkAssignmentUpdateServiceProtocol,
 )
+from fastapi import APIRouter, Depends, Query, status
 
 router = APIRouter(prefix="/assignments", tags=["assignment"])
 
@@ -82,8 +82,9 @@ async def get_current_user_assignments(
     service: Annotated[
         WorkAssignmentServiceProtocol, Depends(get_work_assignment_service)
     ],
+    filters: Annotated[WorkAssignmentFilter, Depends()],
 ):
-    return await service.get_assigned_assignments(user)
+    return await service.get_assigned_assignments(user, filters)
 
 
 @router.get("/{assignment_id}", response_model=WorkAssignmentDetailResponse)

@@ -47,6 +47,18 @@ async def get_my_volunteer_profile(
 ):
     return await service.get_by_user_id(user.id)
 
+@router.get('/statistics') 
+async def get_volunteer_dashboard_stats(
+    user: Annotated[
+        User,
+        Depends(require_roles(UserRole.VOLUNTEER, UserRole.USER)),
+    ],
+    service: Annotated[
+        VolunteerServiceProtocol,
+        Depends(get_volunteer_service),
+    ],
+) :
+    return await service.get_volunteer_statistics(user) 
 
 @router.patch("/me", response_model=VolunteerResponse)
 async def update_my_volunteer_profile(

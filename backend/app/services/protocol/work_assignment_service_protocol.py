@@ -1,7 +1,12 @@
 from typing import Protocol
 
 from app.models import User, WorkAssignment
-from app.schemas import AssignAssignment, WorkAssignmentCreate, WorkAssignmentUpdate
+from app.schemas import (
+    AssignAssignment,
+    WorkAssignmentCreate,
+    WorkAssignmentFilter,
+    WorkAssignmentUpdate,
+)
 
 
 class WorkAssignmentServiceProtocol(Protocol):
@@ -17,7 +22,9 @@ class WorkAssignmentServiceProtocol(Protocol):
         self, filters, limit, offset
     ) -> list[WorkAssignment]: ...
 
-    async def get_assigned_assignments(self, user: User) -> list[WorkAssignment]: ...
+    async def get_assigned_assignments(
+        self, user: User, filters: WorkAssignmentFilter
+    ) -> list[WorkAssignment]: ...
 
     async def update_assigned_to(
         self, assignment_id: int, data: AssignAssignment, user: User

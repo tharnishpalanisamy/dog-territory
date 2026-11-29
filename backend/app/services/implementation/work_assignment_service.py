@@ -17,7 +17,12 @@ from app.repositories.protocols import (
     WorkAssignmentRepositoryProtocol,
     WorkAssignmentUpdateRepositoryProtocol,
 )
-from app.schemas import AssignAssignment, WorkAssignmentCreate, WorkAssignmentUpdate
+from app.schemas import (
+    AssignAssignment,
+    WorkAssignmentCreate,
+    WorkAssignmentFilter,
+    WorkAssignmentUpdate,
+)
 
 
 class WorkAssignmentService:
@@ -86,11 +91,13 @@ class WorkAssignmentService:
         result = await self.repository.get_available(filters, limit, offset)
         return result
 
-    async def get_assigned_assignments(self, user: User) -> list[WorkAssignment]:
+    async def get_assigned_assignments(
+        self, user: User, filters: WorkAssignmentFilter
+    ) -> list[WorkAssignment]:
         if user.role == UserRole.VOLUNTEER:
             await self.require_approved_volunteer(user)
 
-        result = await self.repository.get_assignments_by_volunteer_id(user.id)
+        result = await self.repository.get_assignments_by_volunteer_id(user.id, filters)
 
         return result
 

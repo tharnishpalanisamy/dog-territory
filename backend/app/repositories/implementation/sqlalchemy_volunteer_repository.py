@@ -3,8 +3,8 @@ from collections.abc import Sequence
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import VolunteerApprovalStatus, VolunteerAvailability
-from app.models import User, Volunteer
+from app.core import AssignmentStatus, VolunteerApprovalStatus, VolunteerAvailability
+from app.models import User, Volunteer, WorkAssignment
 
 
 class VolunteerRepository:
@@ -97,3 +97,33 @@ class VolunteerRepository:
         )
 
         return await self.db.scalar(query)
+
+    async def get_statistics(self, user: User):
+
+        query = select(
+            func.count(WorkAssignment.id)
+            .filter(WorkAssignment.assigned_to == user.id)
+            .label("my_assignments"),
+            func.count(WorkAssignment.id)
+            .filter(
+                WorkAssignment.status == AssignmentStatus.OPEN,
+                WorkAssignment.assigned_to.is_(None),
+            )
+            .label("available_tasks"),
+            func.count(WorkAssignment.id)
+            .filter(
+                WorkAssignment.assigned_to == user.id,
+                WorkAssignment.status == AssignmentStatus.IN_PROGRESS,
+            )
+            .label("in_progress"),
+            func.count(WorkAssignment.id)
+            .filter(
+                WorkAssignment.assigned_to == user.id,
+                WorkAssignment.status == AssignmentStatus.COMPLETED,
+            )
+            .label("completed"),
+        )
+
+        result = await self.db.execute(query)
+
+        return result.mappings().one()

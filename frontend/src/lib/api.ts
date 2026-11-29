@@ -3,7 +3,19 @@ import axios, { type InternalAxiosRequestConfig } from "axios";
 import { tokenStore } from "./tokenStore";
 // Cookies are scoped to a host, not a port. Keep the API hostname aligned
 // with the browser's hostname so localhost/127.0.0.1 mismatches are visible.
-export const BASE_URL = window.RUNTIME_CONFIG.API_URL;
+
+declare global {
+  interface Window {
+    RUNTIME_CONFIG?: {
+      API_URL?: string;
+    };
+  }
+}
+
+export const BASE_URL =
+  window.RUNTIME_CONFIG?.API_URL ??
+  import.meta.env.VITE_API_URL ??
+  "http://127.0.0.1:8000/api/v1";
 
 const apiOrigin = new URL(BASE_URL, window.location.href).hostname;
 if (apiOrigin !== window.location.hostname) {

@@ -2,7 +2,7 @@ from collections.abc import Sequence
 from typing import Protocol
 
 from app.core import VolunteerAvailability
-from app.models import Volunteer
+from app.models import User, Volunteer
 from app.schemas.volunteer import (
     VolunteerApprovalUpdate,
     VolunteerCreate,
@@ -41,3 +41,5 @@ class VolunteerServiceProtocol(Protocol):
     ) -> Volunteer: ...
 
     async def delete(self, volunteer_id: int) -> None: ...
+
+    async def get_volunteer_statistics(self, user: User): ...

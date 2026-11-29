@@ -89,6 +89,9 @@ class WorkAssignmentRepository:
         if filters.area_name is not None:
             conditions.append(Report.area_name == filters.area_name)
 
+        if filters.pincode is not None:
+            conditions.append(Report.pincode == filters.pincode)
+
         if filters.priority is not None:
             conditions.append(WorkAssignment.priority == filters.priority)
 
@@ -114,8 +117,38 @@ class WorkAssignmentRepository:
 
         return result.all()
 
-    async def get_assignments_by_volunteer_id(self, id) -> list[WorkAssignment]:
+    async def get_assignments_by_volunteer_id(
+        self, id: int, filters
+    ) -> list[WorkAssignment]:
         query = select(WorkAssignment).where(WorkAssignment.assigned_to == id)
+
+        if filters.status is not None:
+            query = query.where(WorkAssignment.status == filters.status)
+        if filters.task_type is not None:
+            query = query.where(WorkAssignment.task_type == filters.task_type)
+        if filters.priority is not None:
+            query = query.where(WorkAssignment.priority == filters.priority)
+        if filters.dog_id is not None:
+            query = query.where(WorkAssignment.dog_id == filters.dog_id)
+        if filters.report_id is not None:
+            query = query.where(WorkAssignment.report_id == filters.report_id)
+        if filters.search is not None:
+            query = query.where(
+                or_(
+                    WorkAssignment.title.ilike(f"%{filters.search}%"),
+                    WorkAssignment.description.ilike(f"%{filters.search}%"),
+                )
+            )
+        if filters.created_from is not None:
+            query = query.where(WorkAssignment.created_at >= filters.created_from)
+        if filters.created_to is not None:
+            query = query.where(WorkAssignment.created_at <= filters.created_to)
+
+        sort_column = getattr(WorkAssignment, filters.sort_by)
+        sort_clause = sort_column.asc() if filters.sort_order == "asc" else sort_column.desc()
+        query = query.order_by(sort_clause, WorkAssignment.id.desc()).offset(
+            (filters.page - 1) * filters.page_size
+        ).limit(filters.page_size)
         result = await self.db.scalars(query)
         return result.all()
 

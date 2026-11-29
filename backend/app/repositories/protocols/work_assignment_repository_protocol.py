@@ -11,7 +11,9 @@ class WorkAssignmentRepositoryProtocol(Protocol):
 
     async def get_available(self, filters, limit, offset) -> list[WorkAssignment]: ...
 
-    async def get_assignments_by_volunteer_id(self, id) -> list[WorkAssignment]: ...
+    async def get_assignments_by_volunteer_id(
+        self, id: int, filters
+    ) -> list[WorkAssignment]: ...
 
     async def update_assigned_to(
         self, assignment: WorkAssignment, assigned_to: int, assigned_by: int

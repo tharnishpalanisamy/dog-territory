@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -126,6 +127,7 @@ class AvailableAssignmentFilterParams(BaseModel):
     district: str | None = None
     area_name: str | None = None
     priority: AssignmentPriority | None = None
+    pincode: str | None = None
     task_type: AssignmentType | None = None
     search: str | None = None
 
@@ -136,3 +138,36 @@ class AssignAssignment(BaseModel):
 
 class UpdateAssignmentStatus(BaseModel):
     status: AssignmentStatus
+
+
+class WorkAssignmentFilter(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Filtering
+    status: AssignmentStatus | None = None
+    task_type: AssignmentType | None = None
+    priority: AssignmentPriority | None = None
+
+    dog_id: int | None = Field(default=None, gt=0)
+    report_id: int | None = Field(default=None, gt=0)
+
+    # Search
+    search: str | None = Field(default=None, min_length=2, max_length=150)
+
+    # Date filtering
+    created_from: datetime | None = None
+    created_to: datetime | None = None
+
+    # Sorting
+    sort_by: Literal[
+        "created_at",
+        "priority",
+        "accepted_at",
+        "completed_at",
+    ] = "created_at"
+
+    sort_order: Literal["asc", "desc"] = "desc"
+
+    # Pagination
+    page: int = Field(default=1, ge=1)
+    page_size: int = Field(default=10, ge=1, le=100)

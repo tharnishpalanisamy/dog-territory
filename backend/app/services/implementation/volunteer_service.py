@@ -9,7 +9,7 @@ from app.exceptions import (
     VolunteerNotApprovedException,
     VolunteerNotFoundException,
 )
-from app.models import Volunteer
+from app.models import User, Volunteer
 from app.repositories.protocols import (
     UserRepositoryProtocol,
     VolunteerRepositoryProtocol,
@@ -175,3 +175,8 @@ class VolunteerService(VolunteerServiceProtocol):
         except Exception:
             await self.db.rollback()
             raise
+
+    async def get_volunteer_statistics(self, user: User):
+        result = await self.repository.get_statistics(user)
+
+        return result
