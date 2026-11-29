@@ -103,7 +103,10 @@ export default function AvailableTasksPage() {
   // Debounced search
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setFilters((prev) => ({ ...prev, search: searchInput.trim() }));
+      const search = searchInput.trim();
+      setFilters((prev) =>
+        prev.search === search ? prev : { ...prev, search },
+      );
       setPage(0);
     }, 400);
 

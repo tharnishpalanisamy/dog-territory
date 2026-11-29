@@ -74,7 +74,7 @@ export default function AppLayout({
         }`}
       >
         <Sidebar
-          role={role}
+          role={userRole}
           name={name}
           email={email}
         />

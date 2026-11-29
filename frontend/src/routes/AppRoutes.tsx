@@ -31,6 +31,16 @@ import ExploreDogs from "../components/app/dogs/ExploreDogs";
 import DogDetail from "../components/app/dogs/DogDetail";
 import UserVolunteersPage from "../pages/user/UserVolunteersPage";
 import UserVeterinariansPage from "../pages/user/UserVeterinarianPages";
+import { useAuth } from "../hooks/useAuth";
+
+const appRoles = ["USER", "VOLUNTEER", "VETERINARIAN", "ADMIN"] as const;
+
+function RabiesAwarenessLayout() {
+  const { user } = useAuth();
+  const role = appRoles.find((appRole) => appRole === user?.role) ?? "USER";
+
+  return <AppLayout role={role} allowedRoles={[...appRoles]} />;
+}
 
 function AppRoutes() {
   return (
@@ -39,10 +49,7 @@ function AppRoutes() {
       <Route
         path="/rabies-awareness"
         element={
-          <AppLayout
-            role="USER"
-            allowedRoles={["USER", "VOLUNTEER", "VETERINARIAN", "ADMIN"]}
-          />
+          <RabiesAwarenessLayout />
         }
       >
         <Route index element={<RabiesAwarenessPage />} />
@@ -77,8 +84,10 @@ function AppRoutes() {
         <Route path="tasks" element={<AvailableTasksPage />} />
         <Route path="assignments" element={<MyAssignmentsPage />} />
         <Route path="assignments/:id" element={<AssignmentDetailsPage />} />
-        <Route path="reports" element={<ReportsPage />} />
+        <Route path="reports" element={<UserReportsPage />} />
         <Route path="reports/create" element={<CreateReportPage />} />
+        <Route path="reports/:id" element={<UserReportDetailsPage />} />
+        <Route path="rabies-awareness" element={<RabiesAwarenessPage />} />
 
         <Route path="profile" element={<ProfilePage />} />
       </Route>

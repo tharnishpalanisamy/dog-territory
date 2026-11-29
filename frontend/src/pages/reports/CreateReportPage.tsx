@@ -129,6 +129,9 @@ const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export default function CreateReportPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const reportsPath = location.pathname.startsWith("/volunteer")
+    ? "/volunteer/reports"
+    : "/user/reports";
   const { showToast } = useToast();
   const fileInput = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
@@ -300,13 +303,11 @@ export default function CreateReportPage() {
     try {
       const response = await api.post<ReportSummary>("/reports/create", body);
       showToast("success", "Your report has been submitted.");
-      if (location.pathname.startsWith("/volunteer")) {
-        navigate("/volunteer/reports");
-      } else if (response.data?.id) {
-        navigate(`/user/reports/${response.data.id}`, {
+      if (response.data?.id) {
+        navigate(`${reportsPath}/${response.data.id}`, {
           state: { report: response.data },
         });
-      } else navigate("/user");
+      } else navigate(reportsPath);
     } catch (error) {
       const detail =
         axios.isAxiosError(error) &&
@@ -330,7 +331,7 @@ export default function CreateReportPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <Link
-        to="/user/reports"
+        to={reportsPath}
         className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 transition hover:text-indigo-600"
       >
         <ChevronLeft size={17} /> Back to reports
@@ -644,7 +645,7 @@ export default function CreateReportPage() {
           </section>
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <Link
-              to="/user/reports"
+              to={reportsPath}
               className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"
             >
               Cancel
@@ -690,6 +691,10 @@ const reportLabels: Record<ReportType, string> = {
 };
 
 export function UserReportsPage() {
+  const location = useLocation();
+  const reportsPath = location.pathname.startsWith("/volunteer")
+    ? "/volunteer/reports"
+    : "/user/reports";
   const [reports, setReports] = useState<UserReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -715,7 +720,7 @@ export function UserReportsPage() {
           </p>
         </div>
         <Link
-          to="/user/reports/create"
+          to={`${reportsPath}/create`}
           className="report-dog-action inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20 transition hover:bg-indigo-700"
         >
           <Plus size={17} strokeWidth={2.4} />
@@ -742,7 +747,7 @@ export function UserReportsPage() {
             Your submitted reports will appear here.
           </p>
           <Link
-            to="/user/reports/create"
+            to={`${reportsPath}/create`}
             className="report-dog-action mt-4 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20 transition hover:bg-indigo-700"
           >
             <Plus size={17} strokeWidth={2.4} />
@@ -755,7 +760,7 @@ export function UserReportsPage() {
           {reports.map((report) => (
             <Link
               key={report.id}
-              to={`/user/reports/${report.id}`}
+              to={`${reportsPath}/${report.id}`}
               className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-200 hover:shadow-md"
             >
               <div className="flex items-start justify-between gap-3">
@@ -792,6 +797,9 @@ export function UserReportsPage() {
 export function UserReportDetailsPage() {
   const { id } = useParams();
   const location = useLocation();
+  const reportsPath = location.pathname.startsWith("/volunteer")
+    ? "/volunteer/reports"
+    : "/user/reports";
   const [report, setReport] = useState<UserReport | null>(
     () => (location.state as { report?: UserReport } | null)?.report ?? null,
   );
@@ -870,7 +878,7 @@ export function UserReportDetailsPage() {
     try {
       await api.delete(`/reports/${report.id}`);
       showToast("success", "Your report has been deleted.");
-      navigate("/user/reports");
+      navigate(reportsPath);
     } catch (error) {
       const detail = axios.isAxiosError(error) && typeof error.response?.data?.detail === "string"
         ? error.response.data.detail
@@ -883,7 +891,7 @@ export function UserReportDetailsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <Link
-        to="/user/reports"
+        to={reportsPath}
         className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-indigo-600"
       >
         <ChevronLeft size={17} /> Back to reports
@@ -896,7 +904,7 @@ export function UserReportDetailsPage() {
         <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
           <h1 className="font-bold text-slate-900">Report not found</h1>
           <Link
-            to="/user/reports"
+            to={reportsPath}
             className="mt-3 inline-block text-sm font-semibold text-indigo-600"
           >
             Return to your reports
