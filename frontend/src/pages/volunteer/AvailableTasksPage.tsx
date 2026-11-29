@@ -110,64 +110,95 @@ export default function AvailableTasksPage() {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
-  const fetchTasks = useCallback(async (signal: AbortSignal) => {
-    const currentRequest = ++requestId.current;
-    setLoading(true);
-    setError("");
-    setFailedStatus(null);
-    try {
-      const params: Record<string, string | number> = {
-        limit: PAGE_SIZE,
-        offset: page * PAGE_SIZE,
-      };
-      Object.entries(filters).forEach(([key, value]) => {
-        const normalized = value.trim();
-        if (normalized) params[key] = normalized;
-      });
+  const fetchTasks = useCallback(
+    async (signal: AbortSignal) => {
+      const currentRequest = ++requestId.current;
+      setLoading(true);
+      setError("");
+      setFailedStatus(null);
+      try {
+        const params: Record<string, string | number> = {
+          limit: PAGE_SIZE,
+          offset: page * PAGE_SIZE,
+        };
+        Object.entries(filters).forEach(([key, value]) => {
+          const normalized = value.trim();
+          if (normalized) params[key] = normalized;
+        });
 
-      const response = await api.get<WorkAssignment[]>("/assignments/available", {
-        params,
-        signal,
-      });
-      if (currentRequest === requestId.current) {
-        setTasks(response.data);
-        setTotalLoaded(response.data.length);
-      }
-    } catch (err: unknown) {
-      if (signal.aborted) return;
-      console.error("Failed to fetch available tasks:", err);
-      if (axios.isAxiosError(err)) {
-        const status = err.response?.status;
-        setFailedStatus(status ?? null);
-        if (!err.response) {
-          setError("We couldn’t reach the server. Check your connection, then retry.");
-        } else if (status === 401) {
-          setError("Your session expired. Sign in again, then reload available tasks.");
-        } else if (status === 403) {
-          setError("Your account doesn’t have permission to view available tasks. Make sure you’re signed in as an approved volunteer.");
-        } else if (status === 422) {
-          const detail = err.response.data?.detail;
-          const message = Array.isArray(detail)
-            ? detail.map((issue: { loc?: (string | number)[]; msg?: string }) => {
-                const field = issue.loc?.at(-1);
-                const label = field === "pincode" ? "Pincode" : field === "district" ? "District" : field === "task_type" ? "Task type" : field === "priority" ? "Priority" : String(field ?? "Filter");
-                return `${label}: ${issue.msg ?? "is invalid"}`;
-              }).join(" ")
-            : typeof detail === "string" ? detail : "The server rejected the filter values.";
-          setError(`The server rejected these filters. ${message}`);
-        } else if (status && status >= 500) {
-          setError("The server had a problem loading tasks. Try again in a moment.");
-        } else {
-          setError(`Tasks couldn’t be loaded (HTTP ${status ?? "error"}). Try again.`);
+        const response = await api.get<WorkAssignment[]>(
+          "/assignments/available",
+          {
+            params,
+            signal,
+          },
+        );
+        if (currentRequest === requestId.current) {
+          setTasks(response.data);
+          setTotalLoaded(response.data.length);
         }
-      } else {
-        setError("Something unexpected happened while loading tasks. Try again.");
+      } catch (err: unknown) {
+        if (signal.aborted) return;
+        console.error("Failed to fetch available tasks:", err);
+        if (axios.isAxiosError(err)) {
+          const status = err.response?.status;
+          setFailedStatus(status ?? null);
+          if (!err.response) {
+            setError(
+              "We couldn’t reach the server. Check your connection, then retry.",
+            );
+          } else if (status === 401) {
+            setError(
+              "Your session expired. Sign in again, then reload available tasks.",
+            );
+          } else if (status === 403) {
+            setError(
+              "Your account doesn’t have permission to view available tasks. Make sure you’re signed in as an approved volunteer.",
+            );
+          } else if (status === 422) {
+            const detail = err.response.data?.detail;
+            const message = Array.isArray(detail)
+              ? detail
+                  .map((issue: { loc?: (string | number)[]; msg?: string }) => {
+                    const field = issue.loc?.at(-1);
+                    const label =
+                      field === "pincode"
+                        ? "Pincode"
+                        : field === "district"
+                          ? "District"
+                          : field === "task_type"
+                            ? "Task type"
+                            : field === "priority"
+                              ? "Priority"
+                              : String(field ?? "Filter");
+                    return `${label}: ${issue.msg ?? "is invalid"}`;
+                  })
+                  .join(" ")
+              : typeof detail === "string"
+                ? detail
+                : "The server rejected the filter values.";
+            setError(`The server rejected these filters. ${message}`);
+          } else if (status && status >= 500) {
+            setError(
+              "The server had a problem loading tasks. Try again in a moment.",
+            );
+          } else {
+            setError(
+              `Tasks couldn’t be loaded (HTTP ${status ?? "error"}). Try again.`,
+            );
+          }
+        } else {
+          setError(
+            "Something unexpected happened while loading tasks. Try again.",
+          );
+        }
+        if (currentRequest !== requestId.current) return;
+      } finally {
+        if (!signal.aborted) setLoading(false);
       }
-      if (currentRequest !== requestId.current) return;
-    } finally {
-      if (!signal.aborted) setLoading(false);
-    }
-  }, [filters, page]);
+    },
+    [filters, page],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -292,7 +323,6 @@ export default function AvailableTasksPage() {
               </option>
             ))}
           </select>
-
         </div>
       </div>
 
@@ -324,14 +354,30 @@ export default function AvailableTasksPage() {
       {!loading && error && (
         <div className="rounded-2xl border border-red-100 bg-red-50 p-5 text-center">
           <AlertCircle className="mx-auto text-red-500" size={25} />
-          <h3 className="mt-2 font-semibold text-red-900">Couldn’t load tasks</h3>
+          <h3 className="mt-2 font-semibold text-red-900">
+            Couldn’t load tasks
+          </h3>
           <p className="mx-auto mt-1 max-w-xl text-sm text-red-800">{error}</p>
-          {failedStatus === 422 && <p className="mt-2 text-xs text-red-700">Review the filter values and try again.</p>}
+          {failedStatus === 422 && (
+            <p className="mt-2 text-xs text-red-700">
+              Review the filter values and try again.
+            </p>
+          )}
           <div className="mt-4 flex flex-wrap justify-center gap-3">
-            <button onClick={() => setRetryKey((key) => key + 1)} className="inline-flex items-center gap-2 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800">
+            <button
+              onClick={() => setRetryKey((key) => key + 1)}
+              className="inline-flex items-center gap-2 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800"
+            >
               <RefreshCw size={15} /> Retry
             </button>
-            {hasFilters && <button onClick={clearFilters} className="rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-100">Clear filters</button>}
+            {hasFilters && (
+              <button
+                onClick={clearFilters}
+                className="rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-100"
+              >
+                Clear filters
+              </button>
+            )}
           </div>
         </div>
       )}

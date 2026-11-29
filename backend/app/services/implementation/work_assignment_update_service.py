@@ -136,6 +136,10 @@ class WorkAssignmentUpdateService:
             description=data.description,
             mode=data.mode,
         )
-        result = await self.medical_assignment_repository.create(medical_assignment)
-        await self.db.commit()
-        return result
+        try:
+            result = await self.medical_assignment_repository.create(medical_assignment)
+            await self.db.commit()
+            return result
+        except Exception:
+            await self.db.rollback()
+            raise

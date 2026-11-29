@@ -1,7 +1,5 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
-
 from app.core import UserRole
 from app.dependencies import (
     get_work_assignment_service,
@@ -22,21 +20,43 @@ from app.services.protocol import (
     WorkAssignmentServiceProtocol,
     WorkAssignmentUpdateServiceProtocol,
 )
+from fastapi import APIRouter, Depends, Query, status
 
 router = APIRouter(prefix="/assignment-updates", tags=["Assignment updates"])
 
 
 @router.get("/", response_model=list[AssignmentUpdateResponse])
 async def get_all_updates(
-    user: Annotated[User, Depends(require_roles(UserRole.ADMIN))],
+    user: Annotated[User, Depends(require_roles(UserRole.ADMIN, UserRole.VOLUNTEER))],
     service: Annotated[
         WorkAssignmentUpdateServiceProtocol,
         Depends(get_work_assignment_update_service),
     ],
     filters: Annotated[AssignmentUpdateFilterParams, Depends()],
+    _approved_user: Annotated[User, Depends(require_approved_volunteer_access)],
+    assignment_service: Annotated[
+        WorkAssignmentServiceProtocol, Depends(get_work_assignment_service)
+    ],
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ):
+    if user.role == UserRole.VOLUNTEER:
+        if filters.assignment_id is None:
+            raise NotAuthorizedException(
+                "Volunteers must request updates for a specific assignment"
+            )
+        assignment = await assignment_service.get_assignment_by_id(
+            filters.assignment_id
+        )
+        if (
+            assignment.assigned_to != user.id
+            and not await assignment_service.volunteer_can_view_available_assignment(
+                assignment, user
+            )
+        ):
+            raise NotAuthorizedException(
+                "You are not authorized to view updates for this assignment"
+            )
     return await service.get_all_updates(filters, limit, offset)
 
 

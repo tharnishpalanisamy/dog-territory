@@ -15,6 +15,17 @@ class AssignmentUpdatePatch(BaseModel):
     update_type: AssignmentUpdateType | None = None
     description: str | None = Field(default=None, min_length=1, max_length=2000)
 
+    @model_validator(mode="after")
+    def validate_patch(self):
+        if not self.model_fields_set:
+            raise ValueError("At least one field must be provided")
+
+        for field in self.model_fields_set:
+            if getattr(self, field) is None:
+                raise ValueError(f"{field} cannot be null")
+
+        return self
+
 
 class AssignmentUpdateFilterParams(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)

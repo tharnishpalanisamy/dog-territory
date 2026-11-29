@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
@@ -74,12 +73,7 @@ const TASK_TYPES: AssignmentType[] = [
   "other",
 ];
 
-const PRIORITIES: AssignmentPriority[] = [
-  "low",
-  "normal",
-  "high",
-  "urgent",
-];
+const PRIORITIES: AssignmentPriority[] = ["low", "normal", "high", "urgent"];
 
 const statusStyles: Record<AssignmentStatus, string> = {
   open: "bg-slate-100 text-slate-600",
@@ -104,7 +98,7 @@ function formatLabel(value: string) {
   return value
     .replaceAll("_", " ")
     .toLowerCase()
-    .replace(/\b\w/g, char => char.toUpperCase());
+    .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
 function formatDate(value: string) {
@@ -195,7 +189,7 @@ export default function MyAssignmentsPage() {
           {
             params,
             signal,
-          }
+          },
         );
 
         setAssignments(response.data);
@@ -204,11 +198,17 @@ export default function MyAssignmentsPage() {
 
         console.error("Failed to fetch assignments:", err);
         if (axios.isAxiosError(err) && !err.response) {
-          setError("We couldn’t reach the server. Check your connection and try again.");
+          setError(
+            "We couldn’t reach the server. Check your connection and try again.",
+          );
         } else if (axios.isAxiosError(err) && err.response?.status === 401) {
-          setError("Your session has expired. Sign in again to view your assignments.");
+          setError(
+            "Your session has expired. Sign in again to view your assignments.",
+          );
         } else if (axios.isAxiosError(err) && err.response?.status === 403) {
-          setError("Your volunteer account does not have access to assignments yet.");
+          setError(
+            "Your volunteer account does not have access to assignments yet.",
+          );
         } else {
           setError("Unable to load your assignments. Please try again.");
         }
@@ -228,7 +228,7 @@ export default function MyAssignmentsPage() {
       sortBy,
       sortOrder,
       refreshKey,
-    ]
+    ],
   );
 
   useEffect(() => {
@@ -267,7 +267,7 @@ export default function MyAssignmentsPage() {
   }
 
   function toggleSort() {
-    setSortOrder(prev => prev === "desc" ? "asc" : "desc");
+    setSortOrder((prev) => (prev === "desc" ? "asc" : "desc"));
   }
 
   const hasFilters =
@@ -280,14 +280,13 @@ export default function MyAssignmentsPage() {
   // Counts refer only to the currently fetched page.
   const pageStats = {
     total: assignments.length,
-    accepted: assignments.filter(a => a.status === "accepted").length,
-    inProgress: assignments.filter(a => a.status === "in_progress").length,
-    completed: assignments.filter(a => a.status === "completed").length,
+    accepted: assignments.filter((a) => a.status === "accepted").length,
+    inProgress: assignments.filter((a) => a.status === "in_progress").length,
+    completed: assignments.filter((a) => a.status === "completed").length,
   };
 
   return (
     <div className="space-y-6">
-
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -301,7 +300,7 @@ export default function MyAssignmentsPage() {
         </div>
 
         <button
-          onClick={() => setRefreshKey(prev => prev + 1)}
+          onClick={() => setRefreshKey((prev) => prev + 1)}
           disabled={loading}
           className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
         >
@@ -312,7 +311,6 @@ export default function MyAssignmentsPage() {
 
       {/* Summary cards */}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-
         <SummaryCard
           label="On this page"
           value={pageStats.total}
@@ -340,16 +338,12 @@ export default function MyAssignmentsPage() {
           icon={CheckCircle2}
           color="emerald"
         />
-
       </div>
 
       {/* Status filters */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-semibold text-[#101d43]">
-            Your assignments
-          </h2>
+          <h2 className="font-semibold text-[#101d43]">Your assignments</h2>
 
           {hasFilters && (
             <button
@@ -362,7 +356,7 @@ export default function MyAssignmentsPage() {
         </div>
 
         <div className="flex gap-2 overflow-x-auto pb-2">
-          {STATUS_OPTIONS.map(option => (
+          {STATUS_OPTIONS.map((option) => (
             <button
               key={option.value}
               onClick={() => updateStatus(option.value)}
@@ -386,7 +380,7 @@ export default function MyAssignmentsPage() {
 
           <input
             value={searchInput}
-            onChange={e => setSearchInput(e.target.value)}
+            onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search your assignments..."
             className={`${inputStyle} pl-10`}
           />
@@ -399,14 +393,13 @@ export default function MyAssignmentsPage() {
         </div>
 
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-
           <select
             value={taskType}
-            onChange={e => updateTaskType(e.target.value)}
+            onChange={(e) => updateTaskType(e.target.value)}
             className={inputStyle}
           >
             <option value="">All task types</option>
-            {TASK_TYPES.map(type => (
+            {TASK_TYPES.map((type) => (
               <option key={type} value={type}>
                 {formatLabel(type)}
               </option>
@@ -415,11 +408,11 @@ export default function MyAssignmentsPage() {
 
           <select
             value={priority}
-            onChange={e => updatePriority(e.target.value)}
+            onChange={(e) => updatePriority(e.target.value)}
             className={inputStyle}
           >
             <option value="">All priorities</option>
-            {PRIORITIES.map(value => (
+            {PRIORITIES.map((value) => (
               <option key={value} value={value}>
                 {formatLabel(value)}
               </option>
@@ -435,16 +428,13 @@ export default function MyAssignmentsPage() {
             </span>
             <ArrowUpDown size={16} className="text-slate-500" />
           </button>
-
         </div>
       </div>
 
       {/* Results */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="font-semibold text-[#101d43]">
-            Assignment list
-          </h2>
+          <h2 className="font-semibold text-[#101d43]">Assignment list</h2>
 
           <p className="mt-1 text-xs text-slate-500">
             Page {page} · {assignments.length} results
@@ -455,7 +445,7 @@ export default function MyAssignmentsPage() {
       {/* Loading */}
       {loading && (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {[1, 2, 3, 4, 5, 6].map(i => (
+          {[1, 2, 3, 4, 5, 6].map((i) => (
             <div
               key={i}
               className="h-52 animate-pulse rounded-2xl border border-slate-200 bg-white"
@@ -468,11 +458,13 @@ export default function MyAssignmentsPage() {
       {!loading && error && (
         <div className="rounded-2xl border border-red-100 bg-red-50 p-5 text-center">
           <AlertCircle className="mx-auto text-red-500" size={25} />
-          <h3 className="mt-2 font-semibold text-red-900">Couldn’t load assignments</h3>
+          <h3 className="mt-2 font-semibold text-red-900">
+            Couldn’t load assignments
+          </h3>
           <p className="mx-auto mt-1 max-w-xl text-sm text-red-800">{error}</p>
           <div className="mt-4 flex flex-wrap justify-center gap-3">
             <button
-              onClick={() => setRefreshKey(prev => prev + 1)}
+              onClick={() => setRefreshKey((prev) => prev + 1)}
               className="inline-flex items-center gap-2 rounded-lg bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800"
             >
               <RefreshCw size={15} /> Retry
@@ -492,7 +484,6 @@ export default function MyAssignmentsPage() {
       {/* Empty state */}
       {!loading && !error && assignments.length === 0 && (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-14 text-center">
-
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
             <ClipboardList size={27} />
           </div>
@@ -515,15 +506,13 @@ export default function MyAssignmentsPage() {
               Clear filters
             </button>
           )}
-
         </div>
       )}
 
       {/* Assignment cards */}
       {!loading && !error && assignments.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-
-          {assignments.map(assignment => {
+          {assignments.map((assignment) => {
             const StatusIcon = getStatusIcon(assignment.status);
 
             return (
@@ -533,7 +522,6 @@ export default function MyAssignmentsPage() {
                 className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-lg hover:shadow-indigo-900/5"
                 aria-label={`View assignment ${assignment.title}`}
               >
-
                 {/* Badges */}
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-slate-600">
@@ -556,7 +544,6 @@ export default function MyAssignmentsPage() {
 
                 {/* Metadata */}
                 <div className="mt-4 space-y-2 text-xs text-slate-500">
-
                   <div className="flex items-center gap-2">
                     <ClipboardList size={15} />
                     Assignment #{assignment.id}
@@ -571,12 +558,10 @@ export default function MyAssignmentsPage() {
                     <Clock3 size={15} />
                     Created {formatDate(assignment.created_at)}
                   </div>
-
                 </div>
 
                 {/* Status */}
                 <div className="mt-auto border-t border-slate-100 pt-4 mt-5">
-
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
                       <StatusIcon size={15} />
@@ -591,29 +576,22 @@ export default function MyAssignmentsPage() {
                       {formatLabel(assignment.status)}
                     </span>
                   </div>
-
                 </div>
-
               </Link>
             );
           })}
-
         </div>
       )}
 
       {/* Pagination */}
       {!loading && !error && (
         <div className="flex items-center justify-between border-t border-slate-200 pt-5">
-
-          <p className="text-xs text-slate-500">
-            Page {page}
-          </p>
+          <p className="text-xs text-slate-500">Page {page}</p>
 
           <div className="flex items-center gap-2">
-
             <button
               disabled={page === 1}
-              onClick={() => setPage(p => p - 1)}
+              onClick={() => setPage((p) => p - 1)}
               className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
               aria-label="Previous page"
             >
@@ -622,17 +600,15 @@ export default function MyAssignmentsPage() {
 
             <button
               disabled={assignments.length < pageSize}
-              onClick={() => setPage(p => p + 1)}
+              onClick={() => setPage((p) => p + 1)}
               className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
               aria-label="Next page"
             >
               <ChevronRight size={18} />
             </button>
-
           </div>
         </div>
       )}
-
     </div>
   );
 }
@@ -659,18 +635,14 @@ function SummaryCard({
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-medium text-slate-500 sm:text-sm">
-          {label}
-        </p>
+        <p className="text-xs font-medium text-slate-500 sm:text-sm">{label}</p>
 
         <div className={`rounded-xl p-2 ${colors[color]}`}>
           <Icon size={18} />
         </div>
       </div>
 
-      <p className="mt-3 text-2xl font-bold text-[#101d43]">
-        {value}
-      </p>
+      <p className="mt-3 text-2xl font-bold text-[#101d43]">{value}</p>
     </div>
   );
 }
