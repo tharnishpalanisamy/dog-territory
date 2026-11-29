@@ -1,11 +1,10 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import UserRole, VolunteerApprovalStatus
+from app.core import UserRole
 from app.exceptions import (
     AssignmentNotFoundException,
     AssignmentUpdateNotFoundException,
     NotAuthorizedException,
-    VolunteerNotApprovedException,
     VolunteerNotFoundException,
 )
 from app.models import AssignmentUpdate, MedicalAssignment, User
@@ -57,7 +56,6 @@ class WorkAssignmentUpdateService:
         return await self.repository.get_by_assignment_id(assignment_id)
 
     async def _get_owned_update(self, update_id: int, user: User) -> AssignmentUpdate:
-        await self._require_approved_volunteer(user)
         update = await self.get_update_by_id(update_id)
         if user.role != UserRole.ADMIN and update.updated_by != user.id:
             raise NotAuthorizedException("You can only edit or delete your own updates")
@@ -88,7 +86,6 @@ class WorkAssignmentUpdateService:
     async def create_update(
         self, data: AssignmentUpdateCreate, user: User
     ) -> AssignmentUpdate:
-        await self._require_approved_volunteer(user)
         assignment_id = data.assignment_id
         assignment = await self.work_assignment_repository.get_by_id(assignment_id)
         if assignment is None:
@@ -142,18 +139,3 @@ class WorkAssignmentUpdateService:
         result = await self.medical_assignment_repository.create(medical_assignment)
         await self.db.commit()
         return result
-
-    async def _require_approved_volunteer(self, user: User) -> None:
-        if user.role != UserRole.VOLUNTEER:
-            return
-        volunteer = await self.work_assignment_repository.get_volunteer_by_user_id(
-            user.id
-        )
-        if volunteer is None:
-            raise VolunteerNotFoundException(
-                "Volunteer profile associated with user is not found"
-            )
-        if volunteer.approval_status != VolunteerApprovalStatus.APPROVED:
-            raise VolunteerNotApprovedException(
-                "Volunteer approval is required to perform this action"
-            )

@@ -4,14 +4,6 @@ import { tokenStore } from "./tokenStore";
 // Cookies are scoped to a host, not a port. Keep the API hostname aligned
 // with the browser's hostname so localhost/127.0.0.1 mismatches are visible.
 
-declare global {
-  interface Window {
-    RUNTIME_CONFIG?: {
-      API_URL?: string;
-    };
-  }
-}
-
 export const BASE_URL =
   window.RUNTIME_CONFIG?.API_URL ??
   import.meta.env.VITE_API_URL ??

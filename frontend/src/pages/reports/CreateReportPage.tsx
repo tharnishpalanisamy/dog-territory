@@ -300,11 +300,13 @@ export default function CreateReportPage() {
     try {
       const response = await api.post<ReportSummary>("/reports/create", body);
       showToast("success", "Your report has been submitted.");
-      if (response.data?.id)
+      if (location.pathname.startsWith("/volunteer")) {
+        navigate("/volunteer/reports");
+      } else if (response.data?.id) {
         navigate(`/user/reports/${response.data.id}`, {
           state: { report: response.data },
         });
-      else navigate("/user");
+      } else navigate("/user");
     } catch (error) {
       const detail =
         axios.isAxiosError(error) &&

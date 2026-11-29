@@ -123,7 +123,8 @@ function PhotoPlaceholder() {
 }
 
 export default function DogDetail() {
-  const { dog_id } = useParams<{ dog_id: string }>();
+  const { dog_id, id } = useParams<{ dog_id?: string; id?: string }>();
+  const routeDogId = dog_id ?? id;
   const navigate = useNavigate();
 
   const [dog, setDog] = useState<DogDetail | null>(null);
@@ -131,7 +132,7 @@ export default function DogDetail() {
   const [error, setError] = useState("");
 
   const fetchDog = useCallback(async () => {
-    if (!dog_id || !/^\d+$/.test(dog_id)) {
+    if (!routeDogId || !/^\d+$/.test(routeDogId)) {
       setError("Invalid dog profile.");
       setLoading(false);
       return;
@@ -141,7 +142,7 @@ export default function DogDetail() {
       setLoading(true);
       setError("");
 
-      const response = await api.get<DogDetail>(`/dogs/${dog_id}`);
+      const response = await api.get<DogDetail>(`/dogs/${routeDogId}`);
       setDog(response.data);
     } catch (err: any) {
       if (err?.response?.status === 404) {
@@ -155,7 +156,7 @@ export default function DogDetail() {
     } finally {
       setLoading(false);
     }
-  }, [dog_id]);
+  }, [routeDogId]);
 
   useEffect(() => {
     fetchDog();

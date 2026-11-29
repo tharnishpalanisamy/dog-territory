@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   ArrowLeft,
@@ -102,7 +102,13 @@ function StatusPill({
 
 export default function ExploreDogs() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
+  const routeRoot = location.pathname.startsWith("/volunteer")
+    ? "/volunteer"
+    : location.pathname.startsWith("/admin")
+      ? "/admin"
+      : "/user";
 
   const pincode = getUserPincode(user);
   const [dogs, setDogs] = useState<DogItem[]>([]);
@@ -191,8 +197,8 @@ export default function ExploreDogs() {
   const reportDog = (dog: DogItem, type: "concern" | "sighting") => {
     navigate(
       type === "concern"
-        ? `/user/reports/create?dog_id=${dog.id}`
-        : `/user/reports/create?dog_id=${dog.id}&report_type=uncollared`,
+        ? `${routeRoot}/reports/create?dog_id=${dog.id}`
+        : `${routeRoot}/reports/create?dog_id=${dog.id}&report_type=uncollared`,
     );
   };
 

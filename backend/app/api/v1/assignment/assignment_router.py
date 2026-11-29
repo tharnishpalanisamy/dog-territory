@@ -1,9 +1,12 @@
 from typing import Annotated
 
+from fastapi import APIRouter, Depends, Query, status
+
 from app.core import UserRole
 from app.dependencies import (
     get_work_assignment_service,
     get_work_assignment_update_service,
+    require_approved_volunteer_access,
     require_roles,
 )
 from app.exceptions import NotAuthorizedException
@@ -26,7 +29,6 @@ from app.services.protocol import (
     WorkAssignmentServiceProtocol,
     WorkAssignmentUpdateServiceProtocol,
 )
-from fastapi import APIRouter, Depends, Query, status
 
 router = APIRouter(prefix="/assignments", tags=["assignment"])
 
@@ -71,7 +73,7 @@ async def get_available_assignments(
 ):
     if user.role == UserRole.VOLUNTEER:
         await service.require_approved_volunteer(user)
-    return await service.get_available_work_assignments(filters, limit, offset)
+    return await service.get_available_work_assignments(filters, limit, offset, user)
 
 
 @router.get("/assigned", response_model=list[WorkAssignmentSummaryResponse])
@@ -98,7 +100,11 @@ async def get_assignment_by_id(
     if user.role == UserRole.VOLUNTEER:
         await service.require_approved_volunteer(user)
     assignment = await service.get_assignment_by_id(assignment_id)
-    if user.role == UserRole.VOLUNTEER and assignment.assigned_to != user.id:
+    if (
+        user.role == UserRole.VOLUNTEER
+        and assignment.assigned_to != user.id
+        and not await service.volunteer_can_view_available_assignment(assignment, user)
+    ):
         raise NotAuthorizedException(
             "You are not authorized to view another volunteer's assignment"
         )
@@ -155,9 +161,22 @@ async def get_assignment_updates(
         WorkAssignmentUpdateServiceProtocol,
         Depends(get_work_assignment_update_service),
     ],
+    _approved_user: Annotated[User, Depends(require_approved_volunteer_access)],
+    assignment_service: Annotated[
+        WorkAssignmentServiceProtocol, Depends(get_work_assignment_service)
+    ],
 ):
     if user.role == UserRole.VOLUNTEER:
-        await service.require_approved_volunteer(user)
+        assignment = await assignment_service.get_assignment_by_id(assignment_id)
+        if (
+            assignment.assigned_to != user.id
+            and not await assignment_service.volunteer_can_view_available_assignment(
+                assignment, user
+            )
+        ):
+            raise NotAuthorizedException(
+                "You are not authorized to view updates for this assignment"
+            )
     return await service.get_updates_by_assignment_id(assignment_id)
 
 
@@ -165,11 +184,26 @@ async def get_assignment_updates(
 async def updates_assignment(
     data: AssignmentUpdateCreate,
     user: Annotated[User, Depends(require_roles(UserRole.ADMIN, UserRole.VOLUNTEER))],
+    _approved_user: Annotated[User, Depends(require_approved_volunteer_access)],
     service: Annotated[
         WorkAssignmentUpdateServiceProtocol,
         Depends(get_work_assignment_update_service),
     ],
+    assignment_service: Annotated[
+        WorkAssignmentServiceProtocol, Depends(get_work_assignment_service)
+    ],
 ):
+    if user.role == UserRole.VOLUNTEER:
+        assignment = await assignment_service.get_assignment_by_id(data.assignment_id)
+        if (
+            assignment.assigned_to != user.id
+            and not await assignment_service.volunteer_can_view_available_assignment(
+                assignment, user
+            )
+        ):
+            raise NotAuthorizedException(
+                "You are not authorized to add updates to this assignment"
+            )
     return await service.create_update(data, user)
 
 

@@ -7,19 +7,15 @@ import VolunteerOverview from "../pages/volunteer/OverviewPage";
 import VeterinarianOverview from "../pages/veterinarian/OverviewPage";
 import UserOverview from "../pages/user/OverviewPage";
 
-import {
-  DogsPage,
-  DogDetailsPage,
-  DogCreatePage,
-  DogEditPage,
-} from "../pages/dogs/DogsPages";
-
+import DogsPage from "../pages/dogs/DogsPages";
+import AvailableTasksPage from "../pages/volunteer/AvailableTasksPage";
 import {
   ReportsPage,
   ReportDetailsPage,
   CreateReportPage as AdminCreateReportPage,
 } from "../pages/reports/ReportsPages";
-
+import MyAssignmentsPage from "../pages/volunteer/MyAssignmentsPage";
+import AssignmentDetailsPage from "../pages/volunteer/AssignmentDetailsPage";
 import {
   VolunteersPage,
   VolunteerDetailsPage,
@@ -58,9 +54,9 @@ function AppRoutes() {
         <Route index element={<AdminOverview />} />
 
         <Route path="dogs" element={<DogsPage />} />
-        <Route path="dogs/create" element={<DogCreatePage />} />
-        <Route path="dogs/:id" element={<DogDetailsPage />} />
-        <Route path="dogs/:id/edit" element={<DogEditPage />} />
+        <Route path="dogs/create" element={<DogsPage />} />
+        <Route path="dogs/:id/edit" element={<DogDetail />} />
+        <Route path="dogs/:id" element={<DogDetail />} />
 
         <Route path="reports" element={<ReportsPage />} />
         <Route path="reports/create" element={<AdminCreateReportPage />} />
@@ -77,7 +73,12 @@ function AppRoutes() {
         <Route index element={<VolunteerOverview />} />
 
         <Route path="dogs" element={<DogsPage />} />
+        <Route path="dogs/:dog_id" element={<DogDetail />} />
+        <Route path="tasks" element={<AvailableTasksPage />} />
+        <Route path="assignments" element={<MyAssignmentsPage />} />
+        <Route path="assignments/:id" element={<AssignmentDetailsPage />} />
         <Route path="reports" element={<ReportsPage />} />
+        <Route path="reports/create" element={<CreateReportPage />} />
 
         <Route path="profile" element={<ProfilePage />} />
       </Route>

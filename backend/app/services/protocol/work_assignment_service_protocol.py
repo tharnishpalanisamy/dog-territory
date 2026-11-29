@@ -19,7 +19,7 @@ class WorkAssignmentServiceProtocol(Protocol):
     ) -> list[WorkAssignment]: ...
 
     async def get_available_work_assignments(
-        self, filters, limit, offset
+        self, filters, limit, offset, user: User | None = None
     ) -> list[WorkAssignment]: ...
 
     async def get_assigned_assignments(
@@ -31,6 +31,10 @@ class WorkAssignmentServiceProtocol(Protocol):
     ) -> WorkAssignment: ...
 
     async def get_assignment_by_id(self, assignment_id) -> WorkAssignment: ...
+
+    async def volunteer_can_view_available_assignment(
+        self, assignment: WorkAssignment, user: User
+    ) -> bool: ...
 
     async def claim_assignment(
         self, assignment_id: int, user: User

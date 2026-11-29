@@ -74,22 +74,29 @@ class WorkAssignmentRepository:
 
         return result.all()
 
-    async def get_available(self, filters, limit, offset) -> list[WorkAssignment]:
+    async def get_available(
+        self, filters, limit, offset, service_pincodes: list[str] | None = None
+    ) -> list[WorkAssignment]:
         query = select(WorkAssignment).join(WorkAssignment.report)
         conditions = []
 
         conditions.append(WorkAssignment.status == AssignmentStatus.OPEN)
         conditions.append(WorkAssignment.assigned_to.is_(None))
 
+        if service_pincodes is not None:
+            if not service_pincodes:
+                return []
+            conditions.append(Report.pincode.in_(service_pincodes))
+
         if filters.state is not None:
             conditions.append(Report.state == filters.state)
-        if filters.district is not None:
+        if service_pincodes is None and filters.district is not None:
             conditions.append(Report.district == filters.district)
 
         if filters.area_name is not None:
             conditions.append(Report.area_name == filters.area_name)
 
-        if filters.pincode is not None:
+        if service_pincodes is None and filters.pincode is not None:
             conditions.append(Report.pincode == filters.pincode)
 
         if filters.priority is not None:

@@ -1,4 +1,4 @@
-from app.core import UserRole, VolunteerApprovalStatus
+from app.core import AssignmentStatus, UserRole, VolunteerApprovalStatus
 from app.exceptions import (
     AssignmentAlreadyClaimedException,
     AssignmentNotFoundException,
@@ -86,9 +86,16 @@ class WorkAssignmentService:
         return result
 
     async def get_available_work_assignments(
-        self, filters, limit, offset
+        self, filters, limit, offset, user: User | None = None
     ) -> list[WorkAssignment]:
-        result = await self.repository.get_available(filters, limit, offset)
+        service_pincodes = None
+        if user is not None and user.role == UserRole.VOLUNTEER:
+            volunteer = await self.volunteer_repository.get_by_user_id(user.id)
+            self._validate_approved_volunteer(volunteer)
+            service_pincodes = volunteer.service_pincodes or []
+        result = await self.repository.get_available(
+            filters, limit, offset, service_pincodes
+        )
         return result
 
     async def get_assigned_assignments(
@@ -148,6 +155,15 @@ class WorkAssignmentService:
             )
         return result
 
+    async def volunteer_can_view_available_assignment(
+        self, assignment: WorkAssignment, user: User
+    ) -> bool:
+        if assignment.assigned_to is not None or assignment.status != AssignmentStatus.OPEN:
+            return False
+        volunteer = await self.volunteer_repository.get_by_user_id(user.id)
+        self._validate_approved_volunteer(volunteer)
+        return assignment.report.pincode in (volunteer.service_pincodes or [])
+
     async def claim_assignment(self, assignment_id: int, user: User) -> WorkAssignment:
         if user.role == UserRole.VOLUNTEER:
             volunteer = await self.volunteer_repository.get_by_user_id(user.id)
@@ -159,10 +175,14 @@ class WorkAssignmentService:
                 f"Work Assignment with id {assignment_id} not found"
             )
 
-        if assignment.assigned_to is not None:
+        if assignment.assigned_to is not None or assignment.status != AssignmentStatus.OPEN:
             raise AssignmentAlreadyClaimedException(
                 "Work has already been understook by someone else"
             )
+        if user.role == UserRole.VOLUNTEER and assignment.report.pincode not in (
+            volunteer.service_pincodes or []
+        ):
+            raise VolunteerServiceNotAvailable("Volunteer does not serve that location")
         result = await self.repository.claim_assignment(assignment, user.id)
         await self.db.commit()
 

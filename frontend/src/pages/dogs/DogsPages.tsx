@@ -1,44 +1,570 @@
-import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { dogs } from "../../data/mockData";
-import { BackLink, ImageUpload, PageHeader, Pagination, SelectField, StatusBadge, TextField } from "../../components/app/shared/Shared";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Dog,
+  Heart,
+  MapPin,
+  PawPrint,
+  Search,
+  ShieldCheck,
+  Syringe,
+  X,
+} from "lucide-react";
 
-export function DogStatusBadge({ status }: { status: string }) { return <StatusBadge status={status} />; }
-function DogCard({ dog }: { dog: (typeof dogs)[number] }) {
-  return <article className="dog-card"><Link to={`/dogs/${dog.id}`} className="dog-card-image"><img src={dog.image} alt={`Dog ${dog.code}`}/><DogStatusBadge status={dog.status}/><button aria-label="Save dog" onClick={(event) => event.preventDefault()}>♡</button></Link><div className="dog-card-body"><div className="dog-card-title"><Link to={`/dogs/${dog.id}`}>{dog.code}</Link><span>· {dog.area}</span></div><p>{dog.color} <span>•</span> {dog.age} years old</p><div className="dog-card-meta"><span>⌖ {dog.pincode}</span><span>{dog.sterilized ? "✓ Sterilized" : "○ Not sterilized"}</span></div><div className="dog-card-bottom"><span>Vaccination <StatusBadge status={dog.vaccinationStatus}/></span><Link to={`/dogs/${dog.id}`}>View profile →</Link></div></div></article>;
+import api from "../../lib/api";
+import Button from "../../components/ui/Button";
+import { useAuth } from "../../hooks/useAuth";
+import { getUserPincode } from "../../types/auth";
+
+interface DogItem {
+  id: number;
+  dog_code: string;
+  estimated_age: number | null;
+  color: string | null;
+  status: string;
+  vaccination_status: string;
+  is_sterilized?: boolean | null;
+  area_name?: string | null;
+  image_url?: string | null;
 }
 
-export function DogFilters() { return <><div className="search-box"><span>⌕</span><input aria-label="Search dogs" placeholder="Search by dog code, color or area..." /></div><SelectField label="status" options={["Active", "Under care", "Adopted"]}/><SelectField label="vaccination" options={["Vaccinated", "Due", "Pending"]}/><button className="filter-button">☷ <span>More filters</span></button></>; }
-
-function DogTable({ rows }: { rows: typeof dogs }) {
-  return <div className="table-scroll"><table className="data-table"><thead><tr><th>DOG</th><th>AREA</th><th>AGE / COLOR</th><th>STERILIZED</th><th>STATUS</th><th>VACCINATION</th><th/></tr></thead><tbody>{rows.map((dog) => <tr key={dog.id}><td><Link className="table-dog" to={`/dogs/${dog.id}`}><img src={dog.image} alt=""/><span><strong>{dog.code}</strong><small>{dog.pincode}</small></span></Link></td><td>{dog.area}, {dog.district}</td><td>{dog.age} years · {dog.color}</td><td>{dog.sterilized ? "Yes" : "No"}</td><td><DogStatusBadge status={dog.status}/></td><td><DogStatusBadge status={dog.vaccinationStatus}/></td><td><Link className="row-arrow" to={`/dogs/${dog.id}`}>→</Link></td></tr>)}</tbody></table></div>;
+interface DogFilters {
+  vaccination_status: string;
+  is_sterilized: string;
 }
 
-export function DogsPage() {
-  const [layout, setLayout] = useState<"grid" | "table">("grid");
-  return <><PageHeader eyebrow="DOG DIRECTORY" title="Neighborhood dogs" description="Get to know the dogs who share your community." action={<Link className="button-primary" to="/dogs/create">＋ Add a dog</Link>}/>
-    <div className="directory-summary"><div><strong>128</strong><span>dogs in your area</span><i>·</i><span><b className="online-dot"/> 16 recently updated</span></div><Link to="/dogs/create">Know a dog that’s missing? <b>Add a profile →</b></Link></div>
-    <section className="panel directory-panel"><div className="filter-toolbar"><DogFilters/><div className="view-toggle"><button className={layout === "grid" ? "selected" : ""} onClick={() => setLayout("grid")} aria-label="Grid view">▦</button><button className={layout === "table" ? "selected" : ""} onClick={() => setLayout("table")} aria-label="Table view">☷</button></div></div>
-      {layout === "grid" ? <div className="dog-grid">{dogs.map((dog) => <DogCard dog={dog} key={dog.id}/>)}</div> : <DogTable rows={dogs}/>}
-      <Pagination/>
-    </section>
-  </>;
+const PAGE_SIZE = 12;
+
+function getVaccinationLabel(status: string) {
+  const normalized = status?.toLowerCase();
+
+  if (normalized === "vaccinated") return "Vaccinated";
+  if (normalized === "partially_vaccinated") return "Partially vaccinated";
+  if (normalized === "not_vaccinated") return "Not vaccinated";
+
+  return status?.replaceAll("_", " ") || "Unknown";
 }
 
-export function DogDetailsPage() {
-  const id = Number(useParams().id); const dog = dogs.find((item) => item.id === id) ?? dogs[0];
-  return <><BackLink to="/dogs"/><div className="detail-header"><div><PageHeader eyebrow="DOG PROFILE" title={dog.code} description={`${dog.area}, ${dog.district} · ${dog.state}`}/><div className="detail-badges"><DogStatusBadge status={dog.status}/><DogStatusBadge status={dog.vaccinationStatus}/></div></div><Link className="button-secondary" to={`/dogs/${dog.id}/edit`}>✎ Edit profile</Link></div><DogProfile dog={dog}/></>;
+function DogImage({ src }: { src?: string | null }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (!src || failed) {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-stone-100 to-orange-50 text-stone-400">
+        <div className="flex h-20 w-20 items-center justify-center rounded-full bg-white shadow-sm">
+          <Dog size={42} strokeWidth={1.4} />
+        </div>
+        <span className="mt-3 text-xs font-medium text-stone-400">
+          Photo unavailable
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt="Community dog"
+      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+      onError={() => setFailed(true)}
+    />
+  );
 }
 
-export function DogImageGallery({ dog }: { dog: (typeof dogs)[number] }) { return <section className="panel dog-gallery"><img className="gallery-main" src={dog.image} alt={`Dog ${dog.code}`}/><div className="gallery-thumbs"><img src={dog.image} alt="Dog profile view"/><img src="https://images.unsplash.com/photo-1543466835-00a7907e9de1?auto=format&fit=crop&w=250&q=80" alt="Dog gallery view"/><span>＋ Add photo</span></div><p className="gallery-caption">Photos help your community recognize and care for each dog.</p></section>; }
-export function DogProfile({ dog }: { dog: (typeof dogs)[number] }) { return <div className="dog-profile-grid"><DogImageGallery dog={dog}/><section className="panel profile-info"><div className="panel-heading"><div><h2>About this dog</h2><p>Profile and care information</p></div><span className="profile-paw">🐾</span></div><p className="dog-description">{dog.description}</p><div className="info-grid"><Info label="Estimated age" value={`${dog.age} years`}/><Info label="Color" value={dog.color}/><Info label="Sterilization" value={dog.sterilized ? "Sterilized" : "Not sterilized"}/><Info label="Vaccination" value={dog.vaccinationStatus}/><Info label="Dog number" value={String(dog.id).padStart(3, "0")}/><Info label="Dog code" value={dog.code}/></div><h3 className="section-subtitle">Last known location</h3><div className="location-card"><span>⌖</span><div><strong>{dog.area}</strong><small>{dog.district}, {dog.state} · {dog.pincode}</small></div><b>{dog.latitude.toFixed(4)}, {dog.longitude.toFixed(4)}</b></div></section></div>; }
+function StatusPill({
+  children,
+  variant = "neutral",
+}: {
+  children: React.ReactNode;
+  variant?: "success" | "warning" | "neutral";
+}) {
+  const styles = {
+    success: "bg-emerald-50 text-emerald-700 ring-emerald-100",
+    warning: "bg-amber-50 text-amber-700 ring-amber-100",
+    neutral: "bg-stone-100 text-stone-600 ring-stone-200",
+  };
 
-function Info({ label, value }: { label: string; value: string }) { return <div className="info-item"><small>{label}</small><strong>{value}</strong></div>; }
-
-export function DogFormPage({ edit = false }: { edit?: boolean }) {
-  const dog = edit ? dogs[0] : undefined;
-  return <><BackLink to={edit && dog ? `/dogs/${dog.id}` : "/dogs"}/><PageHeader eyebrow="DOG DIRECTORY" title={edit ? "Edit dog profile" : "Add a neighborhood dog"} description={edit ? "Update this dog’s community profile." : "Create a profile to help your community care for this dog."}/><div className="form-layout"><form className="panel editor-form" onSubmit={(event) => event.preventDefault()}><div className="form-section-title"><span>01</span><div><h2>Basic information</h2><p>Details that help people recognize this dog</p></div></div><TextField label="Dog code" placeholder="Assigned when profile is saved" defaultValue={dog?.code} /><div className="form-row"><TextField label="Estimated age (years)" type="number" placeholder="e.g. 3" defaultValue={dog?.age}/><TextField label="Color" placeholder="e.g. Golden brown" defaultValue={dog?.color}/></div><TextField label="Description" placeholder="Share a few details about this dog" defaultValue={dog?.description}/><div className="form-row"><SelectField label="Sterilization" options={["Sterilized", "Not sterilized", "Unknown"]}/><SelectField label="Current status" options={["Active", "Under care", "Adopted"]}/></div><div className="form-section-title form-section-spaced"><span>02</span><div><h2>Location</h2><p>Where this dog is usually seen</p></div></div><div className="form-row"><TextField label="Area name" placeholder="Neighborhood or locality" defaultValue={dog?.area}/><TextField label="District" placeholder="District" defaultValue={dog?.district}/></div><div className="form-row"><TextField label="State" placeholder="State" defaultValue={dog?.state}/><TextField label="Pincode" placeholder="6-digit pincode" defaultValue={dog?.pincode}/></div><div className="form-row"><TextField label="Latitude" placeholder="12.9716" type="number" defaultValue={dog?.latitude}/><TextField label="Longitude" placeholder="77.5946" type="number" defaultValue={dog?.longitude}/></div><div className="form-section-title form-section-spaced"><span>03</span><div><h2>Health & photos</h2><p>Help volunteers keep care information up to date</p></div></div><div className="form-row"><SelectField label="Vaccination status" options={["Vaccinated", "Due", "Pending"]}/><TextField label="Vaccination date" type="date"/></div><TextField label="Next booster due date" type="date"/><ImageUpload multiple/><div className="form-actions"><Link className="button-quiet" to={edit && dog ? `/dogs/${dog.id}` : "/dogs"}>Cancel</Link><button type="submit" className="button-primary">{edit ? "Save changes" : "Create dog profile"} <span>→</span></button></div></form><aside className="form-aside"><div className="aside-tip"><span>✦</span><strong>A little more detail makes a big difference</strong><p>A clear photo and familiar location help neighbors identify and care for the dogs they share their streets with.</p></div><div className="aside-tip muted-tip"><strong>Dog profile basics</strong><ul><li>Use a recognizable dog code</li><li>Include the area where they are seen</li><li>Keep health notes factual and current</li></ul></div></aside></div></>;
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold capitalize ring-1 ring-inset ${styles[variant]}`}
+    >
+      {children}
+    </span>
+  );
 }
 
-export function DogCreatePage() { return <DogFormPage/>; }
-export function DogEditPage() { return <DogFormPage edit/>; }
+export default function ExploreDogs() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useAuth();
+  const routeRoot = location.pathname.startsWith("/volunteer")
+    ? "/volunteer"
+    : location.pathname.startsWith("/admin")
+      ? "/admin"
+      : "/user";
+
+  const pincode = getUserPincode(user);
+  const [dogs, setDogs] = useState<DogItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+  const [hasNextPage, setHasNextPage] = useState(false);
+  const [search, setSearch] = useState("");
+
+  const [filters, setFilters] = useState<DogFilters>({
+    vaccination_status: "",
+    is_sterilized: "",
+  });
+
+  const fetchDogs = useCallback(async () => {
+    if (!pincode) {
+      setDogs([]);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError("");
+
+      const params: Record<string, string | number | boolean> = {
+        pincode,
+        status: "active",
+        offset: (page - 1) * PAGE_SIZE,
+        limit: PAGE_SIZE,
+        sort_by: "created_at",
+        order: "desc",
+      };
+
+      if (filters.vaccination_status) {
+        params.vaccination_status = filters.vaccination_status;
+      }
+
+      if (filters.is_sterilized !== "") {
+        params.is_sterilized = filters.is_sterilized === "true";
+      }
+
+      const response = await api.get<DogItem[]>("/dogs/", { params });
+
+      const results = Array.isArray(response.data) ? response.data : [];
+
+      setDogs(results);
+      setHasNextPage(results.length === PAGE_SIZE);
+    } catch (err: any) {
+      setError(
+        err?.response?.data?.detail ||
+          "We couldn't load the dogs in your area. Please try again.",
+      );
+      setDogs([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [pincode, page, filters]);
+
+  useEffect(() => {
+    fetchDogs();
+  }, [fetchDogs]);
+
+  const visibleDogs = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    if (!query) return dogs;
+
+    return dogs.filter((dog) => dog.dog_code.toLowerCase().includes(query));
+  }, [dogs, search]);
+
+  const updateFilter = (key: keyof DogFilters, value: string) => {
+    setFilters((current) => ({ ...current, [key]: value }));
+    setPage(1);
+  };
+
+  const clearFilters = () => {
+    setFilters({
+      vaccination_status: "",
+      is_sterilized: "",
+    });
+    setSearch("");
+    setPage(1);
+  };
+
+  const reportDog = (dog: DogItem, type: "concern" | "sighting") => {
+    navigate(
+      type === "concern"
+        ? `${routeRoot}/reports/create?dog_id=${dog.id}`
+        : `${routeRoot}/reports/create?dog_id=${dog.id}&report_type=uncollared`,
+    );
+  };
+
+  const hasFilters =
+    Boolean(search) ||
+    Boolean(filters.vaccination_status) ||
+    filters.is_sterilized !== "";
+
+  if (!pincode) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center">
+          <MapPin className="mx-auto h-10 w-10 text-amber-600" />
+          <h2 className="mt-4 text-xl font-bold text-stone-900">
+            Add your location to explore dogs
+          </h2>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-stone-600">
+            We use your profile pincode to show community dogs in your area. Add
+            your location to get started.
+          </p>
+          <Button
+            variant="primary"
+            className="mt-6"
+            onClick={() => navigate("/user/profile")}
+          >
+            Update profile
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <main className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      {/* Page heading */}
+      <section className="mb-7">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-700">
+              <PawPrint size={14} />
+              COMMUNITY DIRECTORY
+            </div>
+
+            <h1 className="text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
+              Explore Dogs
+            </h1>
+
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-stone-500 sm:text-base">
+              Meet the dogs in your neighbourhood. Explore their profiles and
+              help your community keep them safe.
+            </p>
+          </div>
+
+          <div className="flex w-fit items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-3">
+            <MapPin size={17} className="text-orange-600" />
+            <div>
+              <p className="text-[11px] font-medium uppercase tracking-wide text-stone-400">
+                Your area pincode
+              </p>
+              <p className="text-sm font-bold text-stone-800">{pincode}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Reporting banner */}
+      <section className="mb-8 flex flex-col gap-4 rounded-2xl border border-orange-100 bg-gradient-to-r from-orange-50 to-amber-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="flex items-start gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-orange-600 shadow-sm">
+            <Heart size={22} />
+          </div>
+          <div>
+            <h2 className="font-bold text-stone-900">
+              Help a dog in your neighbourhood
+            </h2>
+            <p className="mt-1 text-sm leading-5 text-stone-600">
+              Spotted a dog that needs help, or want to register a new sighting?
+              Let your community know.
+            </p>
+          </div>
+        </div>
+
+        <Button
+          variant="primary"
+          className="shrink-0"
+          onClick={() =>
+            navigate("/user/reports/create?report_type=uncollared")
+          }
+        >
+          Report a sighting
+        </Button>
+      </section>
+
+      {/* Filters */}
+      <section className="mb-6 rounded-2xl border border-stone-200 bg-white p-4 sm:p-5">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="relative min-w-0 flex-1">
+              <Search
+                size={18}
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search by dog code..."
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 py-3 pl-11 pr-4 text-sm text-stone-800 outline-none transition placeholder:text-stone-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-100"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:flex">
+              <select
+                value={filters.vaccination_status}
+                onChange={(event) =>
+                  updateFilter("vaccination_status", event.target.value)
+                }
+                className="min-w-0 rounded-xl border border-stone-200 bg-white px-3 py-3 text-sm text-stone-700 outline-none focus:border-orange-400"
+              >
+                <option value="">All vaccination</option>
+                <option value="vaccinated">Vaccinated</option>
+                <option value="not_vaccinated">Not vaccinated</option>
+                <option value="partially_vaccinated">
+                  Partially vaccinated
+                </option>
+              </select>
+
+              <select
+                value={filters.is_sterilized}
+                onChange={(event) =>
+                  updateFilter("is_sterilized", event.target.value)
+                }
+                className="min-w-0 rounded-xl border border-stone-200 bg-white px-3 py-3 text-sm text-stone-700 outline-none focus:border-orange-400"
+              >
+                <option value="">All sterilization</option>
+                <option value="true">Sterilized</option>
+                <option value="false">Not sterilized</option>
+              </select>
+            </div>
+          </div>
+
+          {hasFilters && (
+            <div className="flex items-center justify-between border-t border-stone-100 pt-3">
+              <p className="text-xs text-stone-500">
+                Search and filters applied
+              </p>
+              <Button
+                variant="secondary"
+                onClick={clearFilters}
+                className="min-h-9 gap-1.5 px-3 text-xs"
+              >
+                <X size={14} />
+                Clear filters
+              </Button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Results heading */}
+      <section className="mb-5 flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-bold text-stone-900 sm:text-xl">
+            Dogs around you
+          </h2>
+          <p className="mt-1 text-sm text-stone-500">
+            {loading
+              ? "Finding dogs in your area..."
+              : `${visibleDogs.length} dogs shown on this page`}
+          </p>
+        </div>
+
+        <Button
+          variant="secondary"
+          size="small"
+          onClick={fetchDogs}
+          disabled={loading}
+        >
+          Refresh
+        </Button>
+      </section>
+
+      {/* Loading */}
+      {loading && (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:gap-7">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div
+              key={index}
+              className="overflow-hidden rounded-2xl border border-stone-200 bg-white"
+            >
+              <div className="aspect-[16/10] animate-pulse bg-stone-100" />
+              <div className="space-y-3 p-5">
+                <div className="h-5 w-1/3 animate-pulse rounded bg-stone-100" />
+                <div className="h-4 w-2/3 animate-pulse rounded bg-stone-100" />
+                <div className="h-10 animate-pulse rounded bg-stone-100" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Error */}
+      {!loading && error && (
+        <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
+          <AlertCircle className="mx-auto h-8 w-8 text-red-500" />
+          <h3 className="mt-3 font-bold text-stone-900">Couldn't load dogs</h3>
+          <p className="mt-1 text-sm text-stone-600">{error}</p>
+          <button
+            onClick={fetchDogs}
+            className="mt-4 rounded-lg bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white"
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
+      {/* Empty state */}
+      {!loading && !error && visibleDogs.length === 0 && (
+        <div className="rounded-2xl border border-dashed border-stone-300 bg-stone-50 px-6 py-14 text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white text-stone-400 shadow-sm">
+            <PawPrint size={30} />
+          </div>
+          <h3 className="mt-5 text-lg font-bold text-stone-900">
+            {hasFilters ? "No matching dogs found" : "No dogs registered yet"}
+          </h3>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-stone-500">
+            {hasFilters
+              ? "Try changing your search or filters to find what you're looking for."
+              : "There are no active registered dogs for your pincode yet. You can help by reporting a sighting."}
+          </p>
+          {hasFilters ? (
+            <Button variant="secondary" className="mt-5" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              className="mt-5"
+              onClick={() =>
+                navigate("/user/reports/create?report_type=uncollared")
+              }
+            >
+              Report a sighting
+            </Button>
+          )}
+        </div>
+      )}
+
+      {/* Dog cards */}
+      {!loading && !error && visibleDogs.length > 0 && (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:gap-7">
+          {visibleDogs.map((dog) => (
+            <article
+              key={dog.id}
+              className="group overflow-hidden rounded-2xl border border-stone-200 bg-white transition duration-300 hover:-translate-y-1 hover:border-orange-200 hover:shadow-lg"
+            >
+              <div className="relative aspect-[16/10] overflow-hidden bg-stone-100">
+                <DogImage src={dog.image_url} />
+
+                <div className="absolute left-4 top-4">
+                  <StatusPill variant="success">{dog.status}</StatusPill>
+                </div>
+
+                <div className="absolute bottom-4 left-4 rounded-lg bg-black/65 px-3 py-2 text-sm font-bold tracking-wide text-white backdrop-blur-sm">
+                  {dog.dog_code}
+                </div>
+              </div>
+
+              <div className="p-5 sm:p-6">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-stone-500">
+                  {dog.area_name && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <MapPin size={15} className="text-orange-600" />
+                      {dog.area_name}
+                    </span>
+                  )}
+
+                  {dog.estimated_age !== null &&
+                    dog.estimated_age !== undefined && (
+                      <span>
+                        {dog.estimated_age === 0
+                          ? "Under 1 year"
+                          : `Approx. ${dog.estimated_age} years`}
+                      </span>
+                    )}
+
+                  {dog.color && <span className="capitalize">{dog.color}</span>}
+                </div>
+
+                <div className="mt-5 grid grid-cols-2 gap-3">
+                  <div className="rounded-xl bg-stone-50 p-3">
+                    <div className="flex items-center gap-2 text-stone-500">
+                      <Syringe size={16} />
+                      <span className="text-xs font-medium">Vaccination</span>
+                    </div>
+                    <p className="mt-2 text-sm font-semibold capitalize text-stone-800">
+                      {getVaccinationLabel(dog.vaccination_status)}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl bg-stone-50 p-3">
+                    <div className="flex items-center gap-2 text-stone-500">
+                      <ShieldCheck size={16} />
+                      <span className="text-xs font-medium">Sterilization</span>
+                    </div>
+                    <p className="mt-2 text-sm font-semibold text-stone-800">
+                      {dog.is_sterilized === true
+                        ? "Sterilized"
+                        : dog.is_sterilized === false
+                          ? "Not sterilized"
+                          : "Not recorded"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+                  <Button
+                    variant="primary"
+                    className="flex-1"
+                    onClick={() => navigate(`${routeRoot}/dogs/${dog.id}`)}
+                  >
+                    View profile
+                    <ArrowRight size={16} />
+                  </Button>
+
+                  <Button
+                    variant="secondary"
+                    className="flex-1"
+                    onClick={() => reportDog(dog, "concern")}
+                  >
+                    <Heart size={16} />
+                    Report concern
+                  </Button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {!loading && !error && dogs.length > 0 && (
+        <div className="mt-8 flex items-center justify-between border-t border-stone-200 pt-5">
+          <button
+            onClick={() => setPage((current) => Math.max(1, current - 1))}
+            disabled={page === 1}
+            className="inline-flex items-center gap-2 rounded-xl border border-stone-200 px-4 py-2.5 text-sm font-semibold text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <ArrowLeft size={16} />
+            Previous
+          </button>
+
+          <span className="text-sm font-medium text-stone-500">
+            Page {page}
+          </span>
+
+          <button
+            onClick={() => setPage((current) => current + 1)}
+            disabled={!hasNextPage}
+            className="inline-flex items-center gap-2 rounded-xl border border-stone-200 px-4 py-2.5 text-sm font-semibold text-stone-700 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Next
+            <ArrowRight size={16} />
+          </button>
+        </div>
+      )}
+    </main>
+  );
+}

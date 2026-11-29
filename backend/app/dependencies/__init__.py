@@ -16,6 +16,7 @@ from .medical_assignment_rependecny import (
 from .password_reset_dependency import get_password_reset_service
 from .public_dependency import get_public_service
 from .reports_dependency import get_reports_service
+from .user_dependency import get_user_repository, get_user_service
 from .veterinarian_dependency import (
     get_veterinarian_repository,
     get_veterinarian_service,
@@ -24,8 +25,11 @@ from .veterinary_record_dependency import (
     get_veterinary_record_repository,
     get_veterinary_record_service,
 )
-from .user_dependency import get_user_repository, get_user_service
-from .volunteers_dependency import get_volunteer_repository, get_volunteer_service
+from .volunteers_dependency import (
+    get_volunteer_repository,
+    get_volunteer_service,
+    require_approved_volunteer_access,
+)
 from .work_assignment_dependency import (
     get_work_assignment_service,
     get_work_assignment_update_service,
@@ -46,15 +50,16 @@ __all__ = [
     "get_password_reset_service",
     "get_public_service",
     "get_reports_service",
+    "get_user_repository",
+    "get_user_service",
     "get_veterinarian_repository",
     "get_veterinarian_service",
     "get_veterinary_record_repository",
     "get_veterinary_record_service",
-    "get_user_repository",
-    "get_user_service",
     "get_volunteer_repository",
     "get_volunteer_service",
     "get_work_assignment_service",
     "get_work_assignment_update_service",
+    "require_approved_volunteer_access",
     "require_roles",
 ]

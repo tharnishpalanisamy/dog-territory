@@ -9,7 +9,9 @@ class WorkAssignmentRepositoryProtocol(Protocol):
 
     async def get_all(self, filters, limit, offset) -> list[WorkAssignment]: ...
 
-    async def get_available(self, filters, limit, offset) -> list[WorkAssignment]: ...
+    async def get_available(
+        self, filters, limit, offset, service_pincodes: list[str] | None = None
+    ) -> list[WorkAssignment]: ...
 
     async def get_assignments_by_volunteer_id(
         self, id: int, filters

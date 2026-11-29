@@ -109,8 +109,11 @@ class AssignmentReportResponse(BaseModel):
     id: int
     report_type: str
     description: str | None
+    state: str
+    district: str
     pincode: str
-    location: str
+    area_name: str
+    landmark: str
     dog: DogSummaryResponse | None
 
 
@@ -118,16 +121,20 @@ class WorkAssignmentDetailResponse(WorkAssignmentResponse):
     report: AssignmentReportResponse
 
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.core import AssignmentPriority, AssignmentType
 
 
 class AvailableAssignmentFilterParams(BaseModel):
-    model_config = ConfigDict(extra="ignore")
-    state: str | None = None
-    district: str | None = None
-    area_name: str | None = None
+    model_config = ConfigDict(extra="ignore", str_strip_whitespace=True)
+    state: str | None = Field(default=None, min_length=2, max_length=100)
+    district: str | None = Field(default=None, min_length=2, max_length=100)
+    area_name: str | None = Field(default=None, min_length=1, max_length=100)
     priority: AssignmentPriority | None = None
-    pincode: str | None = None
+    pincode: str | None = Field(
+        default=None, min_length=6, max_length=6, pattern=r"^\d{6}$"
+    )
     task_type: AssignmentType | None = None
     search: str | None = None
 

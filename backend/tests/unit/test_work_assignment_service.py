@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.core import UserRole, VolunteerApprovalStatus
+from app.core import AssignmentStatus, UserRole, VolunteerApprovalStatus
 from app.exceptions import (
     AssignmentAlreadyClaimedException,
     AssignmentNotFoundException,
@@ -45,8 +45,15 @@ async def test_create_assignment_requires_existing_report():
 
 @pytest.mark.asyncio
 async def test_claim_assignment_sets_claim_and_commits():
-    assignment = SimpleNamespace(assigned_to=None)
-    volunteer = SimpleNamespace(approval_status=VolunteerApprovalStatus.APPROVED)
+    assignment = SimpleNamespace(
+        assigned_to=None,
+        status=AssignmentStatus.OPEN,
+        report=SimpleNamespace(pincode="560001"),
+    )
+    volunteer = SimpleNamespace(
+        service_pincodes=["560001"],
+        approval_status=VolunteerApprovalStatus.APPROVED,
+    )
     service, db, repo = make_service(assignment=assignment, volunteer=volunteer)
     result = await service.claim_assignment(
         5, SimpleNamespace(id=8, role=UserRole.VOLUNTEER)
@@ -58,8 +65,14 @@ async def test_claim_assignment_sets_claim_and_commits():
 
 @pytest.mark.asyncio
 async def test_claim_assignment_rejects_already_claimed_assignment():
-    assignment = SimpleNamespace(assigned_to=9)
-    volunteer = SimpleNamespace(approval_status=VolunteerApprovalStatus.APPROVED)
+    assignment = SimpleNamespace(
+        assigned_to=9,
+        status=AssignmentStatus.ACCEPTED,
+    )
+    volunteer = SimpleNamespace(
+        service_pincodes=["560001"],
+        approval_status=VolunteerApprovalStatus.APPROVED,
+    )
     service, _, repo = make_service(assignment=assignment, volunteer=volunteer)
     with pytest.raises(AssignmentAlreadyClaimedException):
         await service.claim_assignment(

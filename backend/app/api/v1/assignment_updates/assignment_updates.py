@@ -4,10 +4,12 @@ from fastapi import APIRouter, Depends, Query, status
 
 from app.core import UserRole
 from app.dependencies import (
-    get_volunteer_service,
+    get_work_assignment_service,
     get_work_assignment_update_service,
+    require_approved_volunteer_access,
     require_roles,
 )
+from app.exceptions import NotAuthorizedException
 from app.models import User
 from app.schemas import (
     AssignmentUpdateCreate,
@@ -17,7 +19,7 @@ from app.schemas import (
     ClinicAdmissionCreate,
 )
 from app.services.protocol import (
-    VolunteerServiceProtocol,
+    WorkAssignmentServiceProtocol,
     WorkAssignmentUpdateServiceProtocol,
 )
 
@@ -46,13 +48,24 @@ async def get_update_by_id(
         WorkAssignmentUpdateServiceProtocol,
         Depends(get_work_assignment_update_service),
     ],
-    volunteer_service: Annotated[
-        VolunteerServiceProtocol, Depends(get_volunteer_service)
+    _approved_user: Annotated[User, Depends(require_approved_volunteer_access)],
+    assignment_service: Annotated[
+        WorkAssignmentServiceProtocol, Depends(get_work_assignment_service)
     ],
 ):
+    update = await service.get_update_by_id(update_id)
     if user.role == UserRole.VOLUNTEER:
-        await volunteer_service.require_approved_volunteer(user.id)
-    return await service.get_update_by_id(update_id)
+        assignment = await assignment_service.get_assignment_by_id(update.assignment_id)
+        if (
+            assignment.assigned_to != user.id
+            and not await assignment_service.volunteer_can_view_available_assignment(
+                assignment, user
+            )
+        ):
+            raise NotAuthorizedException(
+                "You are not authorized to view updates for this assignment"
+            )
+    return update
 
 
 @router.post("/", response_model=AssignmentUpdateResponse)
@@ -63,12 +76,22 @@ async def updates_assignment(
         WorkAssignmentUpdateServiceProtocol,
         Depends(get_work_assignment_update_service),
     ],
-    volunteer_service: Annotated[
-        VolunteerServiceProtocol, Depends(get_volunteer_service)
+    _approved_user: Annotated[User, Depends(require_approved_volunteer_access)],
+    assignment_service: Annotated[
+        WorkAssignmentServiceProtocol, Depends(get_work_assignment_service)
     ],
 ):
     if user.role == UserRole.VOLUNTEER:
-        await volunteer_service.require_approved_volunteer(user.id)
+        assignment = await assignment_service.get_assignment_by_id(data.assignment_id)
+        if (
+            assignment.assigned_to != user.id
+            and not await assignment_service.volunteer_can_view_available_assignment(
+                assignment, user
+            )
+        ):
+            raise NotAuthorizedException(
+                "You are not authorized to add updates to this assignment"
+            )
     return await service.create_update(data, user)
 
 
@@ -81,12 +104,8 @@ async def update_assignment_update(
         WorkAssignmentUpdateServiceProtocol,
         Depends(get_work_assignment_update_service),
     ],
-    volunteer_service: Annotated[
-        VolunteerServiceProtocol, Depends(get_volunteer_service)
-    ],
+    _approved_user: Annotated[User, Depends(require_approved_volunteer_access)],
 ):
-    if user.role == UserRole.VOLUNTEER:
-        await volunteer_service.require_approved_volunteer(user.id)
     return await service.update_update(update_id, data, user)
 
 
@@ -98,12 +117,8 @@ async def delete_assignment_update(
         WorkAssignmentUpdateServiceProtocol,
         Depends(get_work_assignment_update_service),
     ],
-    volunteer_service: Annotated[
-        VolunteerServiceProtocol, Depends(get_volunteer_service)
-    ],
+    _approved_user: Annotated[User, Depends(require_approved_volunteer_access)],
 ):
-    if user.role == UserRole.VOLUNTEER:
-        await volunteer_service.require_approved_volunteer(user.id)
     await service.delete_update(update_id, user)
 
 
@@ -115,10 +130,6 @@ async def create_clinic_admission(
     service: Annotated[
         WorkAssignmentUpdateServiceProtocol, Depends(get_work_assignment_update_service)
     ],
-    volunteer_service: Annotated[
-        VolunteerServiceProtocol, Depends(get_volunteer_service)
-    ],
+    _approved_user: Annotated[User, Depends(require_approved_volunteer_access)],
 ):
-    if user.role == UserRole.VOLUNTEER:
-        await volunteer_service.require_approved_volunteer(user.id)
     return await service.create_clinic_admission(assignment_id, data, user)
