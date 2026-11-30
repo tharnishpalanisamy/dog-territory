@@ -1,4 +1,5 @@
 from app.api.v1.assignment import assignment_router
+from app.api.v1.admin import admin_router
 from app.api.v1.assignment_updates import assignment_update_router
 from app.api.v1.auth import auth_router
 from app.api.v1.clinic import clinic_router
@@ -19,6 +20,7 @@ router = APIRouter(prefix="/api/v1")
 
 router.include_router(public_router)
 router.include_router(user_router)
+router.include_router(admin_router)
 
 router.include_router(auth_router)
 router.include_router(clinic_router)

@@ -15,6 +15,7 @@ import {
   Bandage,
   Check,
   ChevronLeft,
+  ChevronRight,
   CircleHelp,
   Dog,
   Pencil,
@@ -66,6 +67,14 @@ interface UserReport extends ReportSummary {
   area_name?: string;
   image_filename?: string | null;
   landmark?: string;
+  reporter_id?: number;
+  dog_id?: number | null;
+}
+interface AssignableVolunteer {
+  user_id: number;
+  approval_status: string;
+  area_name: string;
+  district: string;
 }
 type FieldName =
   | "report_type"
@@ -131,7 +140,9 @@ export default function CreateReportPage() {
   const location = useLocation();
   const reportsPath = location.pathname.startsWith("/volunteer")
     ? "/volunteer/reports"
-    : "/user/reports";
+    : location.pathname.startsWith("/admin")
+      ? "/admin/reports"
+      : "/user/reports";
   const { showToast } = useToast();
   const fileInput = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
@@ -692,19 +703,50 @@ const reportLabels: Record<ReportType, string> = {
 
 export function UserReportsPage() {
   const location = useLocation();
-  const reportsPath = location.pathname.startsWith("/volunteer")
+  const isAdmin = location.pathname.startsWith("/admin");
+  const reportsPath = isAdmin
+    ? "/admin/reports"
+    : location.pathname.startsWith("/volunteer")
     ? "/volunteer/reports"
     : "/user/reports";
   const [reports, setReports] = useState<UserReport[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [page, setPage] = useState(1);
+  const [hasNextPage, setHasNextPage] = useState(false);
+  const [assignedReportIds, setAssignedReportIds] = useState<number[]>([]);
+  const pageSize = 12;
   useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setLoadError(false);
     api
-      .get<UserReport[]>("/reports/me")
-      .then(({ data }) => setReports(data))
-      .catch(() => setLoadError(true))
-      .finally(() => setLoading(false));
-  }, []);
+      .get<UserReport[]>(isAdmin ? "/reports/" : "/reports/me", {
+        params: isAdmin ? { limit: pageSize, offset: (page - 1) * pageSize } : { limit: 100 },
+      })
+      .then(async ({ data }) => {
+        if (!active) return;
+        const currentReports = data ?? [];
+        setReports(currentReports);
+        setHasNextPage(isAdmin && currentReports.length === pageSize);
+        if (isAdmin) {
+          const assignmentChecks = await Promise.all(currentReports.map(async (report) => {
+            try {
+              const { data: assignments } = await api.get("/assignments/", {
+                params: { report_id: report.id, limit: 1, offset: 0 },
+              });
+              return Array.isArray(assignments) && assignments.length > 0 ? report.id : null;
+            } catch {
+              return null;
+            }
+          }));
+          if (active) setAssignedReportIds(assignmentChecks.filter((reportId): reportId is number => reportId !== null));
+        }
+      })
+      .catch(() => { if (active) setLoadError(true); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [isAdmin, page]);
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -713,10 +755,10 @@ export function UserReportsPage() {
             COMMUNITY UPDATES
           </p>
           <h1 className="mt-2 text-3xl font-extrabold text-slate-900">
-            My reports
+            {isAdmin ? "Community reports" : "My reports"}
           </h1>
           <p className="mt-2 text-sm text-slate-500">
-            Reports you have submitted to Dog Territory.
+            {isAdmin ? "Review reports submitted by the community." : "Reports you have submitted to Dog Territory."}
           </p>
         </div>
         <Link
@@ -767,16 +809,19 @@ export function UserReportsPage() {
                 <span className="font-bold text-slate-900">
                   {reportLabels[report.report_type]}
                 </span>
-                <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold capitalize text-indigo-700">
-                  {report.status.replaceAll("_", " ")}
-                </span>
+                <div className="flex flex-wrap justify-end gap-2">
+                  {isAdmin && assignedReportIds.includes(report.id) && <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Assignment created</span>}
+                  <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold capitalize text-indigo-700">
+                    {report.status.replaceAll("_", " ")}
+                  </span>
+                </div>
               </div>
               <p className="mt-2 line-clamp-2 text-sm text-slate-600">
                 {report.description || "No additional description"}
               </p>
               <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
                 <MapPin size={14} />
-                {report.location}, {report.pincode}
+                {[report.location, report.landmark, report.pincode].filter(Boolean).join(", ")}
               </p>
               <p className="mt-3 text-xs text-slate-400">
                 Submitted{" "}
@@ -790,6 +835,14 @@ export function UserReportsPage() {
           ))}
         </div>
       )}
+      {isAdmin && !loading && !loadError && <nav aria-label="Reports pages" className="flex items-center justify-between border-t border-slate-200 pt-5">
+        <p className="text-xs text-slate-500">Showing {reports.length} results</p>
+        <div className="flex items-center gap-2">
+          <button type="button" disabled={page === 1} onClick={() => setPage((current) => Math.max(1, current - 1))} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-white disabled:cursor-not-allowed disabled:opacity-40" aria-label="Previous page"><ChevronLeft size={18} /></button>
+          <span className="px-2 text-sm font-medium text-[#101d43]">{page}</span>
+          <button type="button" disabled={!hasNextPage} onClick={() => setPage((current) => current + 1)} className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-white disabled:cursor-not-allowed disabled:opacity-40" aria-label="Next page"><ChevronRight size={18} /></button>
+        </div>
+      </nav>}
     </div>
   );
 }
@@ -797,7 +850,10 @@ export function UserReportsPage() {
 export function UserReportDetailsPage() {
   const { id } = useParams();
   const location = useLocation();
-  const reportsPath = location.pathname.startsWith("/volunteer")
+  const isAdmin = location.pathname.startsWith("/admin");
+  const reportsPath = isAdmin
+    ? "/admin/reports"
+    : location.pathname.startsWith("/volunteer")
     ? "/volunteer/reports"
     : "/user/reports";
   const [report, setReport] = useState<UserReport | null>(
@@ -808,6 +864,14 @@ export function UserReportDetailsPage() {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [creatingAssignment, setCreatingAssignment] = useState(false);
+  const [assignmentCreated, setAssignmentCreated] = useState(false);
+  const [assignmentTitle, setAssignmentTitle] = useState("");
+  const [assignmentDescription, setAssignmentDescription] = useState("");
+  const [assignmentType, setAssignmentType] = useState("rescue");
+  const [assignmentPriority, setAssignmentPriority] = useState("normal");
+  const [assignedTo, setAssignedTo] = useState("");
+  const [volunteers, setVolunteers] = useState<AssignableVolunteer[]>([]);
   const [editType, setEditType] = useState<ReportType>("other");
   const [editDescription, setEditDescription] = useState("");
   const [editPincode, setEditPincode] = useState("");
@@ -816,22 +880,58 @@ export function UserReportDetailsPage() {
   const navigate = useNavigate();
   useEffect(() => {
     if (!id || report?.id === Number(id)) return;
-    api
-      .get<UserReport[]>("/reports/me")
-      .then(({ data }) => {
-        const found = data.find((item) => item.id === Number(id)) ?? null;
+    const reportRequest = isAdmin
+      ? api.get<UserReport>(`/reports/${id}`).then(({ data }) => data)
+      : api.get<UserReport[]>("/reports/me").then(({ data }) => data.find((item) => item.id === Number(id)) ?? null);
+    reportRequest
+      .then((found) => {
         setReport(found);
         if (found) {
           setEditType(found.report_type);
           setEditDescription(found.description ?? "");
           setEditPincode(found.pincode ?? "");
           setEditLandmark(found.landmark ?? "");
+          setAssignmentTitle(`${reportLabels[found.report_type]} follow-up`);
+          setAssignmentDescription(found.description ?? "");
+          setAssignmentType(found.report_type === "sick" || found.report_type === "injured" ? "medical_care" : found.report_type === "uncollared" ? "registration" : "rescue");
         }
         setNotFound(!found);
       })
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false));
-  }, [id, report?.id]);
+  }, [id, report?.id, isAdmin]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    api.get<AssignableVolunteer[]>("/volunteers/", { params: { limit: 100, offset: 0 } })
+      .then(({ data }) => setVolunteers(data.filter((volunteer) => volunteer.approval_status === "approved")))
+      .catch((error) => console.error("Failed to load approved volunteers", error));
+  }, [isAdmin]);
+
+  async function createAssignment(event: ReactFormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!report || creatingAssignment) return;
+    setCreatingAssignment(true);
+    try {
+      await api.post("/assignments/", {
+        report_id: report.id,
+        title: assignmentTitle.trim(),
+        description: assignmentDescription.trim() || null,
+        task_type: assignmentType,
+        priority: assignmentPriority,
+        assigned_to: assignedTo ? Number(assignedTo) : null,
+      });
+      setAssignmentCreated(true);
+      showToast("success", "Assignment created from this report.");
+    } catch (error) {
+      const detail = axios.isAxiosError(error) && typeof error.response?.data?.detail === "string"
+        ? error.response.data.detail
+        : "We couldn't create the assignment. Please try again.";
+      showToast("error", detail);
+    } finally {
+      setCreatingAssignment(false);
+    }
+  }
 
   function startEditing() {
     if (!report) return;
@@ -938,7 +1038,7 @@ export function UserReportDetailsPage() {
                 {report.status.replaceAll("_", " ")}
               </p>
               </div>
-              {!editing && <div className="flex gap-2">
+              {!editing && !isAdmin && <div className="flex gap-2">
                 <button type="button" onClick={startEditing} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:border-indigo-200 hover:text-indigo-700"><Pencil size={15}/> Edit</button>
                 <button type="button" onClick={deleteReport} disabled={deleting} className="inline-flex items-center gap-2 rounded-lg border border-rose-200 px-3 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-60"><Trash2 size={15}/> {deleting ? "Deleting…" : "Delete"}</button>
               </div>}
@@ -974,6 +1074,19 @@ export function UserReportDetailsPage() {
             </div>
             </>}
           </section>
+          {isAdmin && <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <h2 className="text-lg font-bold text-slate-900">Create an assignment</h2>
+            <p className="mt-1 text-sm text-slate-500">Turn this report into a task for a volunteer to handle.</p>
+            {assignmentCreated ? <p className="mt-4 rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-700">Assignment created and is available to volunteers.</p> : <form onSubmit={createAssignment} className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-semibold text-slate-700">Assignment title<input required minLength={3} maxLength={150} value={assignmentTitle} onChange={(event) => setAssignmentTitle(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal" /></label>
+              <label className="text-sm font-semibold text-slate-700">Task type<select value={assignmentType} onChange={(event) => setAssignmentType(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal"><option value="registration">Registration</option><option value="rescue">Rescue</option><option value="transport">Transport</option><option value="vaccination">Vaccination</option><option value="sterilization">Sterilization</option><option value="medical_care">Medical care</option><option value="feeding">Feeding</option><option value="other">Other</option></select></label>
+              <label className="text-sm font-semibold text-slate-700">Priority<select value={assignmentPriority} onChange={(event) => setAssignmentPriority(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></label>
+              <label className="text-sm font-semibold text-slate-700">Assign to volunteer (optional)<select value={assignedTo} onChange={(event) => setAssignedTo(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal"><option value="">Leave open for volunteers</option>{volunteers.map((volunteer) => <option key={volunteer.user_id} value={volunteer.user_id}>Volunteer #{volunteer.user_id} · {volunteer.area_name}, {volunteer.district}</option>)}</select></label>
+              <label className="text-sm font-semibold text-slate-700 sm:col-span-2">Assignment description<textarea value={assignmentDescription} onChange={(event) => setAssignmentDescription(event.target.value)} rows={4} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal" placeholder="Add instructions or context for the volunteer" /></label>
+              <p className="text-xs text-slate-500 sm:col-span-2">Linked report: #{report.id}. The assignment starts as open; choosing a volunteer assigns it to that person.</p>
+              <div className="flex items-end"><button type="submit" disabled={creatingAssignment || !assignmentTitle.trim()} className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">{creatingAssignment ? "Creating…" : "Create assignment"}</button></div>
+            </form>}
+          </section>}
         </>
       )}
     </div>

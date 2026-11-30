@@ -58,7 +58,7 @@ services:
     restart: unless-stopped 
 
     environment:
-      API_URL: http://127.0.0.1:8000/api/v1 
+      API_URL: ""
     
     ports:
       - "5173:80" 

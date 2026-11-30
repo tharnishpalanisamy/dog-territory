@@ -81,7 +81,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setIsLoading(true);
     setAuthError(null);
     try {
-      const currentUser = await restoreSession();
+      let currentUser: AuthUser;
+      try {
+        currentUser = await restoreSession();
+      } catch (refreshError) {
+        // A reload can race the browser's refresh-cookie update. If the
+        // previous access token is still valid, keep the session alive.
+        if (!tokenStore.get() || isRefreshAuthenticationFailure(refreshError)) {
+          throw refreshError;
+        }
+        currentUser = await authService.getMe();
+      }
       setUser(currentUser);
     } catch (error) {
       if (isRefreshAuthenticationFailure(error)) {
@@ -116,8 +126,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
           setAuthError(null);
         }
       })
-      .catch((error: unknown) => {
+      .catch(async (error: unknown) => {
         if (!active) return;
+
+        if (tokenStore.get() && !isRefreshAuthenticationFailure(error)) {
+          try {
+            const currentUser = await authService.getMe();
+            if (active) {
+              setUser(currentUser);
+              setAuthError(null);
+            }
+            return;
+          } catch {
+            // Fall through to the normal restore error state below.
+          }
+        }
 
         if (isRefreshAuthenticationFailure(error)) {
           tokenStore.clear();

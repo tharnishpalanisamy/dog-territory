@@ -1,8 +1,8 @@
 from sqlalchemy import func, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import ReportStatus
-from app.models import Dog, Report, User
+from app.core import AssignmentStatus, ReportStatus, VolunteerApprovalStatus
+from app.models import Dog, Report, User, Volunteer, WorkAssignment
 
 
 class DashboardRepository:
@@ -48,4 +48,85 @@ class DashboardRepository:
 
     async def get_veterinarian_statistics(self, user: User): ...
 
-    async def get_admin_statistics(self, user: User): ...
+    async def get_admin_statistics(self, user: User) -> dict[str, int]:
+        query = select(
+            select(func.count(Dog.id)).scalar_subquery().label("total_dogs"),
+            select(func.count(Report.id))
+            .where(Report.status == ReportStatus.PENDING)
+            .scalar_subquery()
+            .label("pending_reports"),
+            select(func.count(Volunteer.id))
+            .where(Volunteer.approval_status == VolunteerApprovalStatus.APPROVED)
+            .scalar_subquery()
+            .label("approved_volunteers"),
+            select(func.count(Volunteer.id))
+            .where(Volunteer.approval_status == VolunteerApprovalStatus.PENDING)
+            .scalar_subquery()
+            .label("pending_applications"),
+            select(func.count(WorkAssignment.id))
+            .where(WorkAssignment.status == AssignmentStatus.OPEN)
+            .scalar_subquery()
+            .label("available_assignments"),
+            select(func.count(WorkAssignment.id))
+            .where(WorkAssignment.status == AssignmentStatus.ACCEPTED)
+            .scalar_subquery()
+            .label("accepted_assignments"),
+            select(func.count(WorkAssignment.id))
+            .where(WorkAssignment.status == AssignmentStatus.IN_PROGRESS)
+            .scalar_subquery()
+            .label("in_progress_assignments"),
+            select(func.count(WorkAssignment.id))
+            .where(WorkAssignment.status == AssignmentStatus.COMPLETED)
+            .scalar_subquery()
+            .label("completed_assignments"),
+        )
+        result = await self.db.execute(query)
+        statistics = dict(result.mappings().one())
+
+        pending_applications_query = (
+            select(
+                Volunteer.id,
+                Volunteer.user_id,
+                Volunteer.state,
+                Volunteer.district,
+                Volunteer.area_name,
+                Volunteer.created_at,
+                User.username,
+                User.email,
+            )
+            .join(User, User.id == Volunteer.user_id)
+            .where(Volunteer.approval_status == VolunteerApprovalStatus.PENDING)
+            .order_by(Volunteer.created_at.desc())
+            .limit(4)
+        )
+        applications_result = await self.db.execute(pending_applications_query)
+        statistics["recent_applications"] = [
+            {**dict(application), "created_at": application["created_at"].isoformat()}
+            for application in applications_result.mappings().all()
+        ]
+
+        recent_reports_query = (
+            select(
+                Report.id,
+                Report.report_type,
+                Report.description,
+                Report.state,
+                Report.district,
+                Report.area_name,
+                Report.status,
+                Report.created_at,
+            )
+            .order_by(Report.created_at.desc())
+            .limit(4)
+        )
+        reports_result = await self.db.execute(recent_reports_query)
+        statistics["recent_reports"] = [
+            {
+                **dict(report),
+                "report_type": report["report_type"].value,
+                "status": report["status"].value,
+                "created_at": report["created_at"].isoformat(),
+            }
+            for report in reports_result.mappings().all()
+        ]
+        return statistics

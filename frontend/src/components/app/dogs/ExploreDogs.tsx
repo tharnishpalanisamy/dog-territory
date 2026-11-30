@@ -222,7 +222,7 @@ export default function ExploreDogs() {
           <Button
             variant="primary"
             className="mt-6"
-            onClick={() => navigate("/user/profile")}
+            onClick={() => navigate(`${routeRoot}/profile`)}
           >
             Update profile
           </Button>
@@ -284,9 +284,9 @@ export default function ExploreDogs() {
         <Button
           variant="primary"
           className="shrink-0"
-          onClick={() =>
-            navigate("/user/reports/create?report_type=uncollared")
-          }
+            onClick={() =>
+              navigate(`${routeRoot}/reports/create?report_type=uncollared`)
+            }
         >
           Report a sighting
         </Button>
@@ -438,7 +438,7 @@ export default function ExploreDogs() {
               variant="primary"
               className="mt-5"
               onClick={() =>
-                navigate("/user/reports/create?report_type=uncollared")
+                navigate(`${routeRoot}/reports/create?report_type=uncollared`)
               }
             >
               Report a sighting
@@ -518,7 +518,7 @@ export default function ExploreDogs() {
                   <Button
                     variant="primary"
                     className="flex-1"
-                    onClick={() => navigate(`/user/dogs/${dog.id}`)}
+                    onClick={() => navigate(`${routeRoot}/dogs/${dog.id}`)}
                   >
                     View profile
                     <ArrowRight size={16} />

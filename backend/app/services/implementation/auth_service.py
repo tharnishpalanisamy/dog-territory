@@ -35,6 +35,9 @@ class AuthService:
         if user is None:
             raise InvalidCredentialsException("Invalid Email or Password")
 
+        if not user.is_active:
+            raise InvalidCredentialsException("This account has been deactivated")
+
         if not verify_password(
             user_data.password,
             user.password_hash,

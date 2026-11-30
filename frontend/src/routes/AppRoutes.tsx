@@ -9,17 +9,9 @@ import UserOverview from "../pages/user/OverviewPage";
 
 import DogsPage from "../pages/dogs/DogsPages";
 import AvailableTasksPage from "../pages/volunteer/AvailableTasksPage";
-import {
-  ReportsPage,
-  ReportDetailsPage,
-  CreateReportPage as AdminCreateReportPage,
-} from "../pages/reports/ReportsPages";
 import MyAssignmentsPage from "../pages/volunteer/MyAssignmentsPage";
 import AssignmentDetailsPage from "../pages/volunteer/AssignmentDetailsPage";
-import {
-  VolunteersPage,
-  VolunteerDetailsPage,
-} from "../pages/volunteer/VolunteersPages";
+import { VolunteerDetailsPage } from "../pages/volunteer/VolunteersPages";
 
 import ProfilePage from "../pages/profile/ProfilePage";
 import RabiesAwarenessPage from "../pages/awareness/RabiesAwarenessPage";
@@ -31,6 +23,9 @@ import ExploreDogs from "../components/app/dogs/ExploreDogs";
 import DogDetail from "../components/app/dogs/DogDetail";
 import UserVolunteersPage from "../pages/user/UserVolunteersPage";
 import UserVeterinariansPage from "../pages/user/UserVeterinarianPages";
+import AdminVolunteersPage from "../pages/admin/VolunteersPage";
+import AdminVeterinariansPage from "../pages/admin/VeterinariansPage";
+import AdminUsersPage, { AdminUserDetailsPage } from "../pages/admin/UsersPage";
 import { useAuth } from "../hooks/useAuth";
 
 const appRoles = ["USER", "VOLUNTEER", "VETERINARIAN", "ADMIN"] as const;
@@ -60,17 +55,20 @@ function AppRoutes() {
       <Route path="/admin" element={<AppLayout role="ADMIN" />}>
         <Route index element={<AdminOverview />} />
 
-        <Route path="dogs" element={<DogsPage />} />
+        <Route path="dogs" element={<ExploreDogs />} />
         <Route path="dogs/create" element={<DogsPage />} />
         <Route path="dogs/:id/edit" element={<DogDetail />} />
         <Route path="dogs/:id" element={<DogDetail />} />
 
-        <Route path="reports" element={<ReportsPage />} />
-        <Route path="reports/create" element={<AdminCreateReportPage />} />
-        <Route path="reports/:id" element={<ReportDetailsPage />} />
+        <Route path="reports" element={<UserReportsPage />} />
+        <Route path="reports/create" element={<CreateReportPage />} />
+        <Route path="reports/:id" element={<UserReportDetailsPage />} />
 
-        <Route path="volunteers" element={<VolunteersPage />} />
+        <Route path="volunteers" element={<AdminVolunteersPage />} />
         <Route path="volunteers/:id" element={<VolunteerDetailsPage />} />
+        <Route path="veterinarians" element={<AdminVeterinariansPage />} />
+        <Route path="users" element={<AdminUsersPage />} />
+        <Route path="users/:id" element={<AdminUserDetailsPage />} />
 
         <Route path="profile" element={<ProfilePage />} />
       </Route>
