@@ -145,6 +145,7 @@ class AssignAssignment(BaseModel):
 
 class UpdateAssignmentStatus(BaseModel):
     status: AssignmentStatus
+    completion_note: str | None = Field(default=None, min_length=1, max_length=2000)
 
 
 class WorkAssignmentFilter(BaseModel):

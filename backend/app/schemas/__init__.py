@@ -35,6 +35,12 @@ from .medical_assignment_update import (
     MedicalAssignmentUpdatePatch,
     MedicalAssignmentUpdateResponse,
 )
+from .medical_assistance_request import (
+    MedicalAssistanceRequestCreate,
+    MedicalAssistanceRequestResponse,
+    MedicalAssistanceReview,
+    MedicalAssignmentFromRequest,
+)
 from .password_reset import (
     MessageResponse,
     ResetPasswordRequest,
@@ -117,6 +123,10 @@ __all__ = [
     "MedicalAssignmentUpdateCreate",
     "MedicalAssignmentUpdatePatch",
     "MedicalAssignmentUpdateResponse",
+    "MedicalAssistanceRequestCreate",
+    "MedicalAssistanceRequestResponse",
+    "MedicalAssistanceReview",
+    "MedicalAssignmentFromRequest",
     "MessageResponse",
     "RefreshTokenCreate",
     "RefreshTokenResponse",

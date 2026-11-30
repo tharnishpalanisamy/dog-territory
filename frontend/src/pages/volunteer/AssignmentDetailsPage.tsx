@@ -74,6 +74,7 @@ interface AssignmentUpdate {
 }
 
 type UpdateType = "progress" | "note" | "issue" | "location";
+type MedicalRequest = { id: number; issue_type: string; severity: string; description: string; additional_notes: string | null; image_references: string[]; status: "pending" | "approved" | "rejected"; review_notes: string | null; created_at: string; medical_assignment_id: number | null };
 
 const statusStyles: Record<AssignmentStatus, string> = {
   open: "bg-slate-100 text-slate-600",
@@ -133,6 +134,17 @@ export default function AssignmentDetailsPage() {
   const [newUpdateDescription, setNewUpdateDescription] = useState("");
   const [savingUpdate, setSavingUpdate] = useState(false);
   const [updateError, setUpdateError] = useState("");
+  const [medicalRequest, setMedicalRequest] = useState<MedicalRequest | null>(null);
+  const [showMedicalForm, setShowMedicalForm] = useState(false);
+  const [medicalIssue, setMedicalIssue] = useState("injury");
+  const [medicalSeverity, setMedicalSeverity] = useState("medium");
+  const [medicalDescription, setMedicalDescription] = useState("");
+  const [medicalNotes, setMedicalNotes] = useState("");
+  const [medicalImages, setMedicalImages] = useState<File[]>([]);
+  const [medicalError, setMedicalError] = useState("");
+  const [medicalSaving, setMedicalSaving] = useState(false);
+  const [completionNote, setCompletionNote] = useState("");
+  const [completionError, setCompletionError] = useState("");
 
   const fetchDetail = useCallback(
     async (signal: AbortSignal) => {
@@ -158,6 +170,21 @@ export default function AssignmentDetailsPage() {
         setAssignment(detailResponse.data);
         setUpdates(updatesResponse.data);
         setHasNextUpdatesPage(updatesResponse.data.length === UPDATES_PER_PAGE);
+        // Keep assignment details available when an older API deployment does
+        // not yet expose the medical request endpoint.
+        try {
+          const medicalResponse = await api.get<MedicalRequest | null>(
+            `/medical-assistance-requests/assignments/${id}`,
+            { signal },
+          );
+          setMedicalRequest(medicalResponse.data);
+        } catch (medicalError: unknown) {
+          if (signal.aborted) return;
+          if (axios.isAxiosError(medicalError) && !medicalError.response) {
+            console.warn("Medical assistance endpoint is unavailable:", medicalError.message);
+          }
+          setMedicalRequest(null);
+        }
       } catch (err: unknown) {
         if (signal.aborted) return;
         console.error("Failed to fetch assignment details:", err);
@@ -241,6 +268,35 @@ export default function AssignmentDetailsPage() {
       }
     } finally {
       setClaiming(false);
+    }
+  }
+
+  async function submitMedicalRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!id) return;
+    setMedicalSaving(true); setMedicalError("");
+    try {
+      const form = new FormData();
+      form.append("issue_type", medicalIssue); form.append("severity", medicalSeverity);
+      form.append("description", medicalDescription.trim());
+      if (medicalNotes.trim()) form.append("additional_notes", medicalNotes.trim());
+      medicalImages.forEach((image) => form.append("images", image));
+      await api.post(`/medical-assistance-requests/assignments/${id}`, form);
+      setShowMedicalForm(false); setMedicalDescription(""); setMedicalNotes(""); setMedicalImages([]);
+      setRefreshKey((key) => key + 1);
+    } catch (err: unknown) {
+      setMedicalError(axios.isAxiosError(err) ? String(err.response?.data?.detail ?? "Unable to submit the medical request.") : "Unable to submit the medical request.");
+    } finally { setMedicalSaving(false); }
+  }
+
+  async function completeTask() {
+    if (!id || !completionNote.trim()) return;
+    setCompletionError("");
+    try {
+      await api.patch(`/assignments/${id}/status`, { status: "completed", completion_note: completionNote.trim() });
+      setCompletionNote(""); setRefreshKey((key) => key + 1);
+    } catch (err: unknown) {
+      setCompletionError(axios.isAxiosError(err) ? String(err.response?.data?.detail ?? "Unable to complete this assignment.") : "Unable to complete this assignment.");
     }
   }
 
@@ -366,8 +422,40 @@ export default function AssignmentDetailsPage() {
             </div>
           )}
 
+          {assignment.assigned_to !== null && assignment.status !== "completed" && assignment.status !== "cancelled" && (
+            <section className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+              <label className="min-w-64 flex-1 text-xs font-semibold text-slate-600">Completion note
+                <input value={completionNote} onChange={(event) => setCompletionNote(event.target.value)} maxLength={2000} placeholder="Summarize the completed work" className="mt-1.5 block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+              </label>
+              <button type="button" onClick={() => void completeTask()} disabled={!completionNote.trim()} className="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Complete task</button>
+              {completionError && <p role="alert" className="w-full text-sm text-red-700">{completionError}</p>}
+            </section>
+          )}
+
           <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
             <section className="space-y-4">
+              <article className="rounded-2xl border border-rose-100 bg-white p-5 sm:p-6">
+                <div className="flex items-center justify-between gap-3">
+                  <div><h2 className="font-semibold text-[#101d43]">Medical assistance</h2><p className="text-xs text-slate-500">Track care requests linked to this task</p></div>
+                  {!medicalRequest && assignment.assigned_to !== null && assignment.status !== "cancelled" && <button type="button" onClick={() => setShowMedicalForm((show) => !show)} className="rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white">Request assistance</button>}
+                </div>
+                {medicalRequest ? <div className="mt-4 space-y-2 text-sm">
+                  <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{label(medicalRequest.issue_type)}</span><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${medicalRequest.severity === "critical" ? "bg-red-100 text-red-800" : "bg-amber-50 text-amber-800"}`}>{label(medicalRequest.severity)}</span><span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">{label(medicalRequest.status)}</span></div>
+                  <p className="whitespace-pre-wrap text-slate-600">{medicalRequest.description}</p><p className="text-xs text-slate-400">Submitted {date(medicalRequest.created_at)}</p>
+                  {medicalRequest.review_notes && <p className="rounded-lg bg-slate-50 p-3 text-slate-600"><strong>Review notes: </strong>{medicalRequest.review_notes}</p>}
+                  {medicalRequest.image_references.map((image) => <a className="mr-3 text-indigo-600 underline" key={image} href={image.startsWith("/") ? `${window.location.protocol}//${window.location.hostname}:8000${image}` : image} target="_blank" rel="noreferrer">View image</a>)}
+                  {medicalRequest.medical_assignment_id && <p className="font-medium text-emerald-700">Medical assignment #{medicalRequest.medical_assignment_id} created</p>}
+                </div> : <p className="mt-4 text-sm text-slate-500">No medical assistance request has been submitted.</p>}
+                {showMedicalForm && <form onSubmit={(event) => void submitMedicalRequest(event)} className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+                  <div className="grid gap-3 sm:grid-cols-2"><label className="text-xs font-semibold text-slate-600">Issue type<select value={medicalIssue} onChange={(event) => setMedicalIssue(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"><option value="injury">Injury</option><option value="infection">Infection</option><option value="illness">Illness</option><option value="wound">Wound</option><option value="other">Other</option></select></label>
+                  <label className="text-xs font-semibold text-slate-600">Severity<select value={medicalSeverity} onChange={(event) => setMedicalSeverity(event.target.value)} className="mt-1 block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="critical">Critical</option></select></label></div>
+                  <label className="block text-xs font-semibold text-slate-600">Description<textarea required value={medicalDescription} onChange={(event) => setMedicalDescription(event.target.value)} rows={3} maxLength={10000} className="mt-1 block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></label>
+                  <label className="block text-xs font-semibold text-slate-600">Supporting images (optional, up to 8)<input type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={(event) => setMedicalImages(Array.from(event.target.files ?? []).slice(0, 8))} className="mt-1 block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />{medicalImages.length > 0 && <span className="mt-1 block font-normal">{medicalImages.map((file) => file.name).join(", ")}</span>}</label>
+                  <label className="block text-xs font-semibold text-slate-600">Additional notes<textarea value={medicalNotes} onChange={(event) => setMedicalNotes(event.target.value)} rows={2} className="mt-1 block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" /></label>
+                  {medicalError && <p role="alert" className="text-sm text-red-700">{medicalError}</p>}
+                  <div className="flex justify-end gap-2"><button type="button" onClick={() => setShowMedicalForm(false)} className="px-3 py-2 text-xs font-semibold text-slate-600">Cancel</button><button disabled={medicalSaving || !medicalDescription.trim()} className="rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{medicalSaving ? "Submitting…" : "Submit request"}</button></div>
+                </form>}
+              </article>
               <article className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
                 <div className="flex items-center gap-3">
                   <span className="rounded-xl bg-indigo-50 p-2.5 text-indigo-600">

@@ -11,11 +11,11 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        "users",
-        sa.Column("is_active", sa.Boolean(), server_default=sa.true(), nullable=False),
-    )
+    # The initial schema includes this column; keep this revision for databases
+    # whose migration history already records it.
+    pass
 
 
 def downgrade() -> None:
-    op.drop_column("users", "is_active")
+    # The initial schema owns this column.
+    pass

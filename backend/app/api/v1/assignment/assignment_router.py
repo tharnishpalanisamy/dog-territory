@@ -136,7 +136,7 @@ async def assign_assignment(
     return await service.update_assigned_to(assignment_id, data, user)
 
 
-@router.patch("/{assignment_id}/status")
+@router.patch("/{assignment_id}/status", response_model=WorkAssignmentResponse)
 async def status_assignment(
     assignment_id: int,
     data: UpdateAssignmentStatus,
@@ -145,6 +145,8 @@ async def status_assignment(
         WorkAssignmentServiceProtocol, Depends(get_work_assignment_service)
     ],
 ):
+    if user.role == UserRole.VOLUNTEER:
+        await service.require_approved_volunteer(user)
     if user.role == UserRole.VOLUNTEER:
         await service.require_approved_volunteer(user)
     return await service.update_status(assignment_id, data, user)

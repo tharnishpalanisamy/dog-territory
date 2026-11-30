@@ -30,6 +30,7 @@ from .volunteers_dependency import (
     get_volunteer_service,
     require_approved_volunteer_access,
 )
+from .medical_assistance_request_dependency import get_medical_assistance_request_service
 from .work_assignment_dependency import (
     get_work_assignment_service,
     get_work_assignment_update_service,
@@ -45,6 +46,7 @@ __all__ = [
     "get_dog_service",
     "get_medical_assignment_repository",
     "get_medical_assignment_service",
+    "get_medical_assistance_request_service",
     "get_medical_assignment_update_repository",
     "get_medical_assignment_update_service",
     "get_password_reset_service",

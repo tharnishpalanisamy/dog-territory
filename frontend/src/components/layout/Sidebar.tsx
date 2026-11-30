@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   UserRound,
   ChevronRight,
+  HeartPulse,
 } from "lucide-react";
 
 type UserRole = "ADMIN" | "VOLUNTEER" | "VETERINARIAN" | "USER";
@@ -34,6 +35,7 @@ const navigation: Record<UserRole, NavItem[]> = {
     { label: "Volunteers", path: "/admin/volunteers", icon: Users },
     { label: "Veterinarians", path: "/admin/veterinarians", icon: Stethoscope },
     { label: "Assignments", path: "/admin/assignments", icon: ClipboardList },
+    { label: "Medical Requests", path: "/admin/medical-assistance-requests", icon: HeartPulse },
     { label: "Users", path: "/admin/users", icon: UserRound },
   ],
 

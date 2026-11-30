@@ -99,6 +99,27 @@ class MedicalAssignmentStatus(str, enum.Enum):
     CANCELLED = "cancelled"
 
 
+class MedicalIssueType(str, enum.Enum):
+    INJURY = "injury"
+    INFECTION = "infection"
+    ILLNESS = "illness"
+    WOUND = "wound"
+    OTHER = "other"
+
+
+class MedicalSeverity(str, enum.Enum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
+class MedicalRequestStatus(str, enum.Enum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
 class MedicalAssignmentUpdateType(str, enum.Enum):
     NOTE = "note"
     DIAGNOSIS = "diagnosis"

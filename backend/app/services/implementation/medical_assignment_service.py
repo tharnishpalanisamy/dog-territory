@@ -175,16 +175,6 @@ class MedicalAssignmentService:
                 assignment,
                 {"status": MedicalAssignmentStatus.RELEASED, "completed_at": now},
             )
-            if assignment.work_assignment_id and self.work_assignment_repository:
-                work_assignment = await self.work_assignment_repository.get_by_id(
-                    assignment.work_assignment_id
-                )
-                if work_assignment is not None:
-                    from app.core import AssignmentStatus
-
-                    await self.work_assignment_repository.update_status(
-                        work_assignment, AssignmentStatus.COMPLETED
-                    )
             await self.db.commit()
             return assignment
         except Exception:

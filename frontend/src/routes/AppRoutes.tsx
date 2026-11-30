@@ -26,6 +26,7 @@ import UserVeterinariansPage from "../pages/user/UserVeterinarianPages";
 import AdminVolunteersPage from "../pages/admin/VolunteersPage";
 import AdminVeterinariansPage from "../pages/admin/VeterinariansPage";
 import AdminUsersPage, { AdminUserDetailsPage } from "../pages/admin/UsersPage";
+import MedicalAssistanceRequestsPage from "../pages/admin/MedicalAssistanceRequestsPage";
 import { useAuth } from "../hooks/useAuth";
 
 const appRoles = ["USER", "VOLUNTEER", "VETERINARIAN", "ADMIN"] as const;
@@ -67,6 +68,7 @@ function AppRoutes() {
         <Route path="volunteers" element={<AdminVolunteersPage />} />
         <Route path="volunteers/:id" element={<VolunteerDetailsPage />} />
         <Route path="veterinarians" element={<AdminVeterinariansPage />} />
+        <Route path="medical-assistance-requests" element={<MedicalAssistanceRequestsPage />} />
         <Route path="users" element={<AdminUsersPage />} />
         <Route path="users/:id" element={<AdminUserDetailsPage />} />
 

@@ -2,6 +2,8 @@ import logging
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
@@ -22,6 +24,8 @@ origins = [
 
 
 app = FastAPI()
+Path("uploads/images").mkdir(parents=True, exist_ok=True)
+app.mount("/uploads/images", StaticFiles(directory="uploads/images"), name="medical-images")
 app.state.limiter = limiter
 
 app.add_exception_handler(

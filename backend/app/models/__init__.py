@@ -1,5 +1,6 @@
 from app.models.clinic import Clinic
 from app.models.medical_assignment import MedicalAssignment
+from app.models.medical_assistance_request import MedicalAssistanceRequest
 from app.models.medical_assignment_update import MedicalAssignmentUpdate
 from app.models.veterinarian import Veterinarian
 
@@ -20,6 +21,7 @@ __all__ = [
     "Dog",
     "DogImage",
     "MedicalAssignment",
+    "MedicalAssistanceRequest",
     "MedicalAssignmentUpdate",
     "PasswordReset",
     "RefreshToken",

@@ -8,6 +8,7 @@ from app.api.v1.medical_assignment import (
     medical_assignment_router,
     medical_assignment_update_router,
 )
+from app.api.v1.medical_assignment.medical_assistance_request_router import router as medical_assistance_request_router
 from app.api.v1.public import public_router
 from app.api.v1.reports import reports_router
 from app.api.v1.user import user_router
@@ -31,5 +32,6 @@ router.include_router(reports_router)
 router.include_router(assignment_router)
 router.include_router(assignment_update_router)
 router.include_router(medical_assignment_router)
+router.include_router(medical_assistance_request_router)
 router.include_router(medical_assignment_update_router)
 router.include_router(veterinary_record_router)

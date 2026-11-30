@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from app.models.clinic import Clinic
     from app.models.dog import Dog
     from app.models.medical_assignment_update import MedicalAssignmentUpdate
+    from app.models.medical_assistance_request import MedicalAssistanceRequest
     from app.models.user import User
     from app.models.veterinarian import Veterinarian
     from app.models.work_assignments import WorkAssignment
@@ -45,6 +46,13 @@ class MedicalAssignment(Base):
     work_assignment_id: Mapped[int | None] = mapped_column(
         ForeignKey("work_assignments.id", ondelete="SET NULL"),
         nullable=True,
+        index=True,
+    )
+
+    medical_request_id: Mapped[int | None] = mapped_column(
+        ForeignKey("medical_assistance_requests.id", ondelete="SET NULL"),
+        nullable=True,
+        unique=True,
         index=True,
     )
 
@@ -151,4 +159,8 @@ class MedicalAssignment(Base):
 
     work_assignment: Mapped["WorkAssignment | None"] = relationship(
         back_populates="medical_assignments",
+    )
+
+    request: Mapped["MedicalAssistanceRequest | None"] = relationship(
+        back_populates="medical_assignment",
     )

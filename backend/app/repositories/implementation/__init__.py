@@ -1,6 +1,7 @@
 from .clinic_repository import ClinicRepository
 from .dashboard_repository import DashboardRepository
 from .medical_assignment_repository import MedicalAssignmentRepository
+from .medical_assistance_request_repository import MedicalAssistanceRequestRepository
 from .medical_assignment_update_repository import MedicalAssignmentUpdateRepository
 from .sqlalchemy_dog_repository import DogRepository
 from .sqlalchemy_password_reset_repository import PasswordResetRepository
@@ -18,6 +19,7 @@ __all__ = [
     "DashboardRepository",
     "DogRepository",
     "MedicalAssignmentRepository",
+    "MedicalAssistanceRequestRepository",
     "MedicalAssignmentUpdateRepository",
     "PasswordResetRepository",
     "RefreshTokenRepository",

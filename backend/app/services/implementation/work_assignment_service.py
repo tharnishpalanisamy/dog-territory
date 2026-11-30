@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from app.core import AssignmentStatus, UserRole, VolunteerApprovalStatus
 from app.exceptions import (
     AssignmentAlreadyClaimedException,
@@ -9,7 +11,7 @@ from app.exceptions import (
     VolunteerNotFoundException,
     VolunteerServiceNotAvailable,
 )
-from app.models import User, WorkAssignment
+from app.models import AssignmentUpdate, User, WorkAssignment
 from app.repositories.protocols import (
     ReportsRepositoryProtocol,
     UserRepositoryProtocol,
@@ -201,11 +203,31 @@ class WorkAssignmentService:
                 f"Work Assignment with id {assignment_id} not found"
             )
 
-        if assignment.assigned_to != user.id:
+        if user.role != UserRole.ADMIN and assignment.assigned_to != user.id:
             raise NotAuthorizedException("You are not allowed to edit this resource !")
 
+        if user.role == UserRole.VOLUNTEER:
+            if data.status != AssignmentStatus.COMPLETED:
+                raise NotAuthorizedException("Volunteers can only complete their assignment")
+            if assignment.status not in (AssignmentStatus.ACCEPTED, AssignmentStatus.IN_PROGRESS):
+                raise NotAuthorizedException("Only accepted or in-progress assignments can be completed")
+            if not (data.completion_note or "").strip():
+                raise NotAuthorizedException("A completion note is required")
+
         try:
-            result = await self.repository.update_status(assignment, data.status)
+            if user.role == UserRole.VOLUNTEER:
+                await self.assignment_update_repository.create(
+                    AssignmentUpdate(
+                        assignment_id=assignment_id,
+                        updated_by=user.id,
+                        update_type="progress",
+                        description=data.completion_note.strip(),
+                    )
+                )
+            fields = {"status": data.status}
+            if data.status == AssignmentStatus.COMPLETED:
+                fields["completed_at"] = datetime.now(UTC)
+            result = await self.repository.update(assignment, fields)
             await self.db.commit()
             return result
 

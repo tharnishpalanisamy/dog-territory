@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from app.models.assignment_update import AssignmentUpdate
     from app.models.dog import Dog
     from app.models.medical_assignment import MedicalAssignment
+    from app.models.medical_assistance_request import MedicalAssistanceRequest
     from app.models.report import Report
     from app.models.user import User
     from app.models.work_assignments import WorkAssignment
@@ -137,5 +138,9 @@ class WorkAssignment(Base):
     )
 
     medical_assignments: Mapped[list["MedicalAssignment"]] = relationship(
+        back_populates="work_assignment",
+    )
+
+    medical_requests: Mapped[list["MedicalAssistanceRequest"]] = relationship(
         back_populates="work_assignment",
     )

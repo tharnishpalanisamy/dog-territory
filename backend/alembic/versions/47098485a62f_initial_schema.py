@@ -30,7 +30,6 @@ def upgrade() -> None:
     sa.Column('pincode', sa.String(length=10), nullable=False),
     sa.Column('phone', sa.String(length=20), nullable=False),
     sa.Column('email', sa.String(length=255), nullable=True),
-    sa.Column('is_active', sa.Boolean(), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.PrimaryKeyConstraint('id')
     )
@@ -42,6 +41,7 @@ def upgrade() -> None:
     sa.Column('username', sa.String(length=100), nullable=False),
     sa.Column('password_hash', sa.String(length=255), nullable=False),
     sa.Column('phone_number', sa.String(length=20), nullable=True),
+    sa.Column('is_active', sa.Boolean(), server_default=sa.true(), nullable=False),
     sa.Column('role', sa.Enum('admin', 'volunteer', 'user', 'veterinarian', name='userrole'), nullable=False),
     sa.Column('state', sa.String(length=100), nullable=True),
     sa.Column('district', sa.String(length=100), nullable=True),

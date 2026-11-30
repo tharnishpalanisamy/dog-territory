@@ -11,9 +11,11 @@ from app.dependencies.medical_assignment_rependecny import (
 from app.dependencies.reports_dependency import get_reports_repository
 from app.dependencies.volunteers_dependency import get_volunteer_repository
 from app.repositories.implementation import (
+    VeterinarianRepository,
     WorkAssignmentRepository,
     WorkAssignmentUpdateRepository,
 )
+from app.repositories.implementation.clinic_repository import ClinicRepository
 from app.repositories.protocols import (
     MedicalAssignmentRepositoryProtocol,
     ReportsRepositoryProtocol,
@@ -23,6 +25,7 @@ from app.repositories.protocols import (
     WorkAssignmentUpdateRepositoryProtocol,
 )
 from app.services.implementation import (
+    MedicalAssistanceRequestService,
     WorkAssignmentService,
     WorkAssignmentUpdateService,
 )
@@ -96,3 +99,5 @@ def get_work_assignment_update_service(
         medical_assignment_repository,
         volunteer_repository,
     )
+
+
