@@ -64,6 +64,8 @@ class VolunteerResponse(BaseModel):
     availability: VolunteerAvailability
     service_pincodes: list[str]
     approval_status: VolunteerApprovalStatus
+    username: str | None = None
+    email: str | None = None
 
 
 class VolunteerPublicResponse(BaseModel):

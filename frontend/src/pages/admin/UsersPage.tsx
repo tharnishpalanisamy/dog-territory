@@ -47,6 +47,7 @@ function UserStatus({ active }: { active: boolean }) {
 export default function AdminUsersPage() {
   const [data, setData] = useState<UserPage>({ items: [], total: 0, limit: pageSize, offset: 0 });
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [role, setRole] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(0);
@@ -54,18 +55,30 @@ export default function AdminUsersPage() {
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
 
-  const load = useCallback(async () => {
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => setDebouncedSearch(search.trim()), 350);
+    return () => window.clearTimeout(timeoutId);
+  }, [search]);
+
+  const load = useCallback(async (controller = new AbortController()) => {
     setLoading(true); setError("");
     try {
       const response = await api.get<UserPage>("/admin/users", { params: {
-        limit: pageSize, offset: page * pageSize, search: search.trim() || undefined,
+        limit: pageSize, offset: page * pageSize, search: debouncedSearch || undefined,
         role: role || undefined, is_active: status === "active" ? true : status === "inactive" ? false : undefined,
-      } });
+      }, signal: controller.signal });
       setData(response.data);
-    } catch (requestError) { setError(describeRequestError(requestError, "loading users")); }
-    finally { setLoading(false); }
-  }, [page, role, search, status]);
-  useEffect(() => { void load(); }, [load]);
+    } catch (requestError) {
+      if (!axios.isCancel(requestError)) setError(describeRequestError(requestError, "loading users"));
+    } finally {
+      if (!controller.signal.aborted) setLoading(false);
+    }
+  }, [debouncedSearch, page, role, status]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller);
+    return () => controller.abort();
+  }, [load]);
 
   async function setUserActive(user: AdminUser) {
     setBusyId(user.id); setError("");

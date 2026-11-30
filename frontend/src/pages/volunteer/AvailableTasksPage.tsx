@@ -413,7 +413,7 @@ export default function AvailableTasksPage() {
           {tasks.map((task) => (
             <Link
               key={task.id}
-              to={`/volunteer/assignments/${task.id}?from=available`}
+              to={`/volunteer/tasks/${task.id}`}
               className="group flex flex-col rounded-2xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-lg hover:shadow-indigo-900/5"
             >
               <div className="flex items-center justify-between gap-2">

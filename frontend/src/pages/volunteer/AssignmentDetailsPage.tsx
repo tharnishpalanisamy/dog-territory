@@ -116,6 +116,7 @@ export default function AssignmentDetailsPage() {
   const { id } = useParams();
   const location = useLocation();
   const isAvailableTask =
+    location.pathname.startsWith("/volunteer/tasks/") ||
     new URLSearchParams(location.search).get("from") === "available";
   const [assignment, setAssignment] = useState<AssignmentDetail | null>(null);
   const [updates, setUpdates] = useState<AssignmentUpdate[]>([]);
@@ -416,16 +417,18 @@ export default function AssignmentDetailsPage() {
                       Updates on this assignment
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowUpdateForm((show) => !show);
-                      setUpdateError("");
-                    }}
-                    className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700"
-                  >
-                    <Plus size={14} /> Add update
-                  </button>
+                  {assignment.assigned_to !== null && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowUpdateForm((show) => !show);
+                        setUpdateError("");
+                      }}
+                      className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700"
+                    >
+                      <Plus size={14} /> Add update
+                    </button>
+                  )}
                 </div>
                 {showUpdateForm && (
                   <form onSubmit={(event) => void addUpdate(event)} className="mt-5 space-y-3 rounded-xl bg-slate-50 p-4">

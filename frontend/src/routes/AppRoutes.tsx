@@ -80,6 +80,7 @@ function AppRoutes() {
         <Route path="dogs" element={<DogsPage />} />
         <Route path="dogs/:dog_id" element={<DogDetail />} />
         <Route path="tasks" element={<AvailableTasksPage />} />
+        <Route path="tasks/:id" element={<AssignmentDetailsPage />} />
         <Route path="assignments" element={<MyAssignmentsPage />} />
         <Route path="assignments/:id" element={<AssignmentDetailsPage />} />
         <Route path="reports" element={<UserReportsPage />} />

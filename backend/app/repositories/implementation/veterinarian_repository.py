@@ -2,7 +2,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import VeterinarianApprovalStatus
-from app.models import Veterinarian
+from app.models import Veterinarian, User
 from app.models.clinic import Clinic
 
 
@@ -17,7 +17,15 @@ class VeterinarianRepository:
         return veterinarian
 
     async def get_by_id(self, veterinarian_id: int) -> Veterinarian | None:
-        return await self.db.get(Veterinarian, veterinarian_id)
+        result = await self.db.execute(
+            select(Veterinarian, User).join(User, Veterinarian.user_id == User.id).where(Veterinarian.id == veterinarian_id)
+        )
+        row = result.first()
+        if row is None:
+            return None
+        veterinarian, user = row
+        veterinarian.username, veterinarian.email = user.username, user.email
+        return veterinarian
 
     async def get_by_user_id(self, user_id: int) -> Veterinarian | None:
         result = await self.db.scalars(
@@ -42,17 +50,21 @@ class VeterinarianRepository:
         limit: int,
         offset: int,
     ) -> list[Veterinarian]:
-        query = select(Veterinarian)
+        query = select(Veterinarian, User).join(User, Veterinarian.user_id == User.id)
         if approval_status is not None:
             query = query.where(Veterinarian.approval_status == approval_status)
         if clinic_id is not None:
             query = query.where(Veterinarian.clinic_id == clinic_id)
-        result = await self.db.scalars(
+        result = await self.db.execute(
             query.order_by(Veterinarian.created_at.desc(), Veterinarian.id.desc())
             .limit(limit)
             .offset(offset)
         )
-        return list(result.all())
+        veterinarians = []
+        for veterinarian, user in result.all():
+            veterinarian.username, veterinarian.email = user.username, user.email
+            veterinarians.append(veterinarian)
+        return veterinarians
 
     async def get_nearby(
         self,

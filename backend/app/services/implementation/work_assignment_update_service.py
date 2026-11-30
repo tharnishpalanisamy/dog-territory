@@ -92,6 +92,10 @@ class WorkAssignmentUpdateService:
             raise AssignmentNotFoundException(
                 f"Assignment with id {assignment_id} not found"
             )
+        if user.role != UserRole.ADMIN and assignment.assigned_to != user.id:
+            raise NotAuthorizedException(
+                "You must claim the assignment before posting an update"
+            )
 
         update = AssignmentUpdate(
             assignment_id=assignment_id,

@@ -4,7 +4,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import AssignmentStatus, VolunteerApprovalStatus, VolunteerAvailability
-from app.models import User, Volunteer, WorkAssignment
+from app.models import Report, User, Volunteer, WorkAssignment
 
 
 class VolunteerRepository:
@@ -20,7 +20,15 @@ class VolunteerRepository:
         return volunteer
 
     async def get_by_id(self, volunteer_id: int) -> Volunteer | None:
-        return await self.db.get(Volunteer, volunteer_id)
+        result = await self.db.execute(
+            select(Volunteer, User).join(User, Volunteer.user_id == User.id).where(Volunteer.id == volunteer_id)
+        )
+        row = result.first()
+        if row is None:
+            return None
+        volunteer, user = row
+        volunteer.username, volunteer.email = user.username, user.email
+        return volunteer
 
     async def get_by_user_id(self, user_id: int) -> Volunteer | None:
         query = select(Volunteer).where(Volunteer.user_id == user_id)
@@ -32,12 +40,15 @@ class VolunteerRepository:
     async def get_all(self, limit: int, offset: int) -> Sequence[Volunteer]:
 
         query = (
-            select(Volunteer).order_by(Volunteer.id.desc()).offset(offset).limit(limit)
+            select(Volunteer, User).join(User, Volunteer.user_id == User.id).order_by(Volunteer.id.desc()).offset(offset).limit(limit)
         )
 
-        result = await self.db.scalars(query)
-
-        return result.all()
+        result = await self.db.execute(query)
+        volunteers = []
+        for volunteer, user in result.all():
+            volunteer.username, volunteer.email = user.username, user.email
+            volunteers.append(volunteer)
+        return volunteers
 
     async def get_nearby(
         self,
@@ -99,17 +110,24 @@ class VolunteerRepository:
         return await self.db.scalar(query)
 
     async def get_statistics(self, user: User):
+        volunteer = await self.get_by_user_id(user.id)
+        service_pincodes = set()
+        if volunteer is not None:
+            service_pincodes.update(volunteer.service_pincodes or [])
+            if volunteer.pincode:
+                service_pincodes.add(volunteer.pincode)
+
+        available_tasks = func.count(WorkAssignment.id).filter(
+            WorkAssignment.status == AssignmentStatus.OPEN,
+            WorkAssignment.assigned_to.is_(None),
+            Report.pincode.in_(service_pincodes) if service_pincodes else False,
+        )
 
         query = select(
             func.count(WorkAssignment.id)
             .filter(WorkAssignment.assigned_to == user.id)
             .label("my_assignments"),
-            func.count(WorkAssignment.id)
-            .filter(
-                WorkAssignment.status == AssignmentStatus.OPEN,
-                WorkAssignment.assigned_to.is_(None),
-            )
-            .label("available_tasks"),
+            available_tasks.label("available_tasks"),
             func.count(WorkAssignment.id)
             .filter(
                 WorkAssignment.assigned_to == user.id,
@@ -122,7 +140,7 @@ class VolunteerRepository:
                 WorkAssignment.status == AssignmentStatus.COMPLETED,
             )
             .label("completed"),
-        )
+        ).select_from(WorkAssignment).join(Report, WorkAssignment.report_id == Report.id)
 
         result = await self.db.execute(query)
 

@@ -81,6 +81,8 @@ class VeterinarianResponse(BaseModel):
     reviewed_at: datetime | None
     rejection_reason: str | None
     created_at: datetime
+    username: str | None = None
+    email: str | None = None
 
 
 class VeterinarianPublicResponse(BaseModel):

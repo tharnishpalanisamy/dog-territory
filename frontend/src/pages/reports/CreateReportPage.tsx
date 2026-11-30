@@ -866,6 +866,7 @@ export function UserReportDetailsPage() {
   const [deleting, setDeleting] = useState(false);
   const [creatingAssignment, setCreatingAssignment] = useState(false);
   const [assignmentCreated, setAssignmentCreated] = useState(false);
+  const [assignmentFormOpen, setAssignmentFormOpen] = useState(false);
   const [assignmentTitle, setAssignmentTitle] = useState("");
   const [assignmentDescription, setAssignmentDescription] = useState("");
   const [assignmentType, setAssignmentType] = useState("rescue");
@@ -1077,15 +1078,15 @@ export function UserReportDetailsPage() {
           {isAdmin && <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
             <h2 className="text-lg font-bold text-slate-900">Create an assignment</h2>
             <p className="mt-1 text-sm text-slate-500">Turn this report into a task for a volunteer to handle.</p>
-            {assignmentCreated ? <p className="mt-4 rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-700">Assignment created and is available to volunteers.</p> : <form onSubmit={createAssignment} className="mt-4 grid gap-4 sm:grid-cols-2">
+            {assignmentCreated ? <p className="mt-4 rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-700">Assignment created and is available to volunteers.</p> : assignmentFormOpen ? <form onSubmit={createAssignment} className="mt-4 grid gap-4 sm:grid-cols-2">
               <label className="text-sm font-semibold text-slate-700">Assignment title<input required minLength={3} maxLength={150} value={assignmentTitle} onChange={(event) => setAssignmentTitle(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal" /></label>
               <label className="text-sm font-semibold text-slate-700">Task type<select value={assignmentType} onChange={(event) => setAssignmentType(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal"><option value="registration">Registration</option><option value="rescue">Rescue</option><option value="transport">Transport</option><option value="vaccination">Vaccination</option><option value="sterilization">Sterilization</option><option value="medical_care">Medical care</option><option value="feeding">Feeding</option><option value="other">Other</option></select></label>
               <label className="text-sm font-semibold text-slate-700">Priority<select value={assignmentPriority} onChange={(event) => setAssignmentPriority(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></label>
               <label className="text-sm font-semibold text-slate-700">Assign to volunteer (optional)<select value={assignedTo} onChange={(event) => setAssignedTo(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal"><option value="">Leave open for volunteers</option>{volunteers.map((volunteer) => <option key={volunteer.user_id} value={volunteer.user_id}>Volunteer #{volunteer.user_id} · {volunteer.area_name}, {volunteer.district}</option>)}</select></label>
               <label className="text-sm font-semibold text-slate-700 sm:col-span-2">Assignment description<textarea value={assignmentDescription} onChange={(event) => setAssignmentDescription(event.target.value)} rows={4} className="mt-2 w-full rounded-xl border border-slate-200 px-3.5 py-3 font-normal" placeholder="Add instructions or context for the volunteer" /></label>
               <p className="text-xs text-slate-500 sm:col-span-2">Linked report: #{report.id}. The assignment starts as open; choosing a volunteer assigns it to that person.</p>
-              <div className="flex items-end"><button type="submit" disabled={creatingAssignment || !assignmentTitle.trim()} className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">{creatingAssignment ? "Creating…" : "Create assignment"}</button></div>
-            </form>}
+              <div className="flex items-end gap-2"><button type="submit" disabled={creatingAssignment || !assignmentTitle.trim()} className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">{creatingAssignment ? "Creating…" : "Create assignment"}</button><button type="button" onClick={() => setAssignmentFormOpen(false)} disabled={creatingAssignment} className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60">Cancel</button></div>
+            </form> : <button type="button" onClick={() => setAssignmentFormOpen(true)} className="mt-4 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700">Create assignment</button>}
           </section>}
         </>
       )}

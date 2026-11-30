@@ -92,7 +92,9 @@ class WorkAssignmentService:
         if user is not None and user.role == UserRole.VOLUNTEER:
             volunteer = await self.volunteer_repository.get_by_user_id(user.id)
             self._validate_approved_volunteer(volunteer)
-            service_pincodes = volunteer.service_pincodes or []
+            # The volunteer's primary pincode is their default service area.
+            # Include it even when no additional service pincodes were set.
+            service_pincodes = self._get_volunteer_service_pincodes(volunteer)
         result = await self.repository.get_available(
             filters, limit, offset, service_pincodes
         )
@@ -162,7 +164,7 @@ class WorkAssignmentService:
             return False
         volunteer = await self.volunteer_repository.get_by_user_id(user.id)
         self._validate_approved_volunteer(volunteer)
-        return assignment.report.pincode in (volunteer.service_pincodes or [])
+        return assignment.report.pincode in self._get_volunteer_service_pincodes(volunteer)
 
     async def claim_assignment(self, assignment_id: int, user: User) -> WorkAssignment:
         if user.role == UserRole.VOLUNTEER:
@@ -180,7 +182,7 @@ class WorkAssignmentService:
                 "Work has already been understook by someone else"
             )
         if user.role == UserRole.VOLUNTEER and assignment.report.pincode not in (
-            volunteer.service_pincodes or []
+            self._get_volunteer_service_pincodes(volunteer)
         ):
             raise VolunteerServiceNotAvailable("Volunteer does not serve that location")
         result = await self.repository.claim_assignment(assignment, user.id)
@@ -280,3 +282,7 @@ class WorkAssignmentService:
             raise VolunteerNotApprovedException(
                 "Volunteer approval is required to perform this action"
             )
+
+    @staticmethod
+    def _get_volunteer_service_pincodes(volunteer) -> list[str]:
+        return list(dict.fromkeys([*(volunteer.service_pincodes or []), volunteer.pincode]))
