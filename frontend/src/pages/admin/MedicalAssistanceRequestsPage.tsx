@@ -13,8 +13,8 @@ export default function MedicalAssistanceRequestsPage() {
   const [notes, setNotes] = useState("");
   const [clinicId, setClinicId] = useState("");
   const [vetId, setVetId] = useState("");
-  const [clinics, setClinics] = useState<{id:number;name:string}[]>([]);
-  const [vets, setVets] = useState<{id:number;full_name:string;clinic_id:number}[]>([]);
+  const [clinics, setClinics] = useState<{id:number;name:string;is_active:boolean}[]>([]);
+  const [vets, setVets] = useState<{id:number;full_name:string;clinic_id:number|null}[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -23,10 +23,10 @@ export default function MedicalAssistanceRequestsPage() {
     try {
       const [response, clinicResponse, vetResponse] = await Promise.all([
         api.get<PageData>("/medical-assistance-requests/", { params: { status: status || undefined, severity: severity || undefined, limit: data.limit, offset } }),
-        api.get<{id:number;name:string}[]>("/clinics/", { params: { is_active: true, limit: 100 } }),
+        api.get<{items:{id:number;name:string;is_active:boolean}[]}>("/clinics/", { params: { is_active: true, limit: 100 } }),
         api.get<{id:number;full_name:string;clinic_id:number}[]>("/veterinarians/", { params: { approval_status: "approved", limit: 100 } }),
       ]);
-      setData(response.data); setClinics(clinicResponse.data); setVets(vetResponse.data);
+      setData(response.data); setClinics(clinicResponse.data.items); setVets(vetResponse.data);
     } catch { setError("Unable to load medical assistance requests. Please try again."); }
   }
   useEffect(() => { void load(0); }, [status, severity]);

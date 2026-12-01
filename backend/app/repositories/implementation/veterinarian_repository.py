@@ -49,12 +49,17 @@ class VeterinarianRepository:
         clinic_id: int | None,
         limit: int,
         offset: int,
+        unassigned: bool = False,
     ) -> list[Veterinarian]:
         query = select(Veterinarian, User).join(User, Veterinarian.user_id == User.id)
         if approval_status is not None:
             query = query.where(Veterinarian.approval_status == approval_status)
         if clinic_id is not None:
             query = query.where(Veterinarian.clinic_id == clinic_id)
+        if unassigned:
+            query = query.where(Veterinarian.clinic_id.is_(None))
+        elif clinic_id is None:
+            query = query.where(Veterinarian.clinic_id.is_not(None))
         result = await self.db.execute(
             query.order_by(Veterinarian.created_at.desc(), Veterinarian.id.desc())
             .limit(limit)
@@ -79,6 +84,7 @@ class VeterinarianRepository:
             .join(Clinic, Veterinarian.clinic_id == Clinic.id)
             .where(
                 Veterinarian.approval_status == VeterinarianApprovalStatus.APPROVED,
+                Veterinarian.clinic_id.is_not(None),
                 Clinic.is_active.is_(True),
                 Clinic.pincode == pincode,
             )

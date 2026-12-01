@@ -17,9 +17,11 @@ depends_on = None
 
 def upgrade() -> None:
     op.execute("ALTER TYPE assignment_type_enum ADD VALUE IF NOT EXISTS 'dog_identification'")
-    condition = sa.Enum("healthy", "sick", "injured", "unknown", name="dog_medical_condition_enum")
-    collar = sa.Enum("pending", "printed", "attached", name="collar_status_enum")
-    status = sa.Enum("pending", "approved", "rejected", "linked", name="dog_creation_status_enum")
+    # These types are created explicitly with checkfirst below. Disable the
+    # table-level Enum create hook so an existing type is not created twice.
+    condition = sa.Enum("healthy", "sick", "injured", "unknown", name="dog_medical_condition_enum", create_type=False)
+    collar = sa.Enum("pending", "printed", "attached", name="collar_status_enum", create_type=False)
+    status = sa.Enum("pending", "approved", "rejected", "linked", name="dog_creation_status_enum", create_type=False)
     condition.create(op.get_bind(), checkfirst=True)
     collar.create(op.get_bind(), checkfirst=True)
     status.create(op.get_bind(), checkfirst=True)
@@ -74,7 +76,7 @@ def upgrade() -> None:
     op.create_foreign_key("fk_veterinary_records_medical_assignment_id", "veterinary_records", "medical_assignments", ["medical_assignment_id"], ["id"], ondelete="SET NULL")
     op.create_index("ix_veterinary_records_dog_creation_request_id", "veterinary_records", ["dog_creation_request_id"])
     op.create_index("ix_veterinary_records_medical_assignment_id", "veterinary_records", ["medical_assignment_id"])
-    image_type = sa.Enum("dog_photo", "collar_evidence", name="dog_creation_image_type")
+    image_type = sa.Enum("dog_photo", "collar_evidence", name="dog_creation_image_type", create_type=False)
     image_type.create(op.get_bind(), checkfirst=True)
     op.create_table(
         "dog_creation_request_images",

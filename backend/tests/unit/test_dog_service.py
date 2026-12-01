@@ -1,7 +1,10 @@
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
+from io import BytesIO
 
 import pytest
+from fastapi import UploadFile
+from starlette.datastructures import Headers
 
 from app.exceptions import DogNotFoundException
 from app.schemas import DogFilterParams, DogUpdate
@@ -48,6 +51,54 @@ async def test_create_dog_assigns_next_pincode_code(dog_service, user_factory):
     assert result.dog_number == 5
     assert result.created_by == 1
     db.commit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_create_dog_stores_uploaded_photo_and_marks_primary(
+    temp_upload_dir, monkeypatch, user_factory
+):
+    from app.models import DogImage
+
+    from app.services.implementation import dog_service as dog_service_module
+
+    monkeypatch.setattr(dog_service_module, "DOG_PHOTO_UPLOAD_DIR", temp_upload_dir)
+    db = SimpleNamespace(commit=AsyncMock(), rollback=AsyncMock(), add=Mock())
+    dog = SimpleNamespace(id=12)
+    repository = SimpleNamespace(
+        get_max_count=AsyncMock(return_value=0),
+        create=AsyncMock(return_value=dog),
+        get_by_id=AsyncMock(return_value=dog),
+    )
+    service = DogService(db, repository)
+    upload = UploadFile(
+        filename="street-dog.png",
+        file=BytesIO(b"\x89PNG\r\n\x1a\nvalid test image bytes"),
+        headers=Headers({"content-type": "image/png"}),
+    )
+    data = {
+        "state": "State",
+        "district": "District",
+        "area_name": "Area",
+        "pin_code": "641025",
+        "latitude": 11.0,
+        "longitude": 76.0,
+        "vaccination_status": "unknown",
+    }
+
+    result = await service.create_dog(
+        __import__("app.schemas", fromlist=["DogCreate"]).DogCreate(**data),
+        user_factory(),
+        [upload],
+    )
+
+    assert result is dog
+    photo = next(call.args[0] for call in db.add.call_args_list if isinstance(call.args[0], DogImage))
+    assert photo.dog_id == dog.id
+    assert photo.is_primary is True
+    assert photo.uploaded_by == 1
+    assert photo.storage_key.startswith("dog_photos/")
+    assert (temp_upload_dir / photo.storage_key.split("/", 1)[-1]).is_file()
+    repository.get_by_id.assert_awaited_once_with(dog.id)
 
 
 @pytest.mark.asyncio

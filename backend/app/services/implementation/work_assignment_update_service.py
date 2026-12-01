@@ -1,14 +1,15 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import UserRole
+from app.core import UserRole, VeterinarianApprovalStatus
 from app.exceptions import (
     AssignmentNotFoundException,
     AssignmentUpdateNotFoundException,
     NotAuthorizedException,
     VolunteerNotFoundException,
 )
-from app.models import AssignmentUpdate, MedicalAssignment, User
+from app.models import AssignmentUpdate, MedicalAssignment, User, Veterinarian
 from app.repositories.protocols import (
+    ClinicRepositoryProtocol,
     MedicalAssignmentRepositoryProtocol,
     VolunteerRepositoryProtocol,
     WorkAssignmentRepositoryProtocol,
@@ -25,12 +26,14 @@ class WorkAssignmentUpdateService:
         work_assignment_repository: WorkAssignmentRepositoryProtocol,
         medical_assignment_repository: MedicalAssignmentRepositoryProtocol,
         volunteer_repository: VolunteerRepositoryProtocol,
+        clinic_repository: ClinicRepositoryProtocol | None = None,
     ):
         self.db = db
         self.repository = repository
         self.work_assignment_repository = work_assignment_repository
         self.medical_assignment_repository = medical_assignment_repository
         self.volunteer_repository = volunteer_repository
+        self.clinic_repository = clinic_repository
 
     async def get_all_updates(
         self, filters, limit: int, offset: int
@@ -130,12 +133,32 @@ class WorkAssignmentUpdateService:
             raise VolunteerNotFoundException(
                 "Volunteer assigned to the assignment is not found"
             )
+        clinic = (
+            await self.clinic_repository.get_by_id(data.clinic_id)
+            if self.clinic_repository
+            else None
+        )
+        if clinic is None or not clinic.is_active:
+            raise NotAuthorizedException("Select an active clinic")
+        veterinarian_id = None
+        if data.veterinarian_id is not None:
+            veterinarian = await self.db.get(Veterinarian, data.veterinarian_id)
+            if (
+                veterinarian is None
+                or veterinarian.approval_status != VeterinarianApprovalStatus.APPROVED
+                or veterinarian.clinic_id != clinic.id
+            ):
+                raise NotAuthorizedException(
+                    "Select an approved veterinarian at the chosen clinic"
+                )
+            veterinarian_id = veterinarian.id
         medical_assignment = MedicalAssignment(
             dog_id=assignment.report.dog_id,
             work_assignment_id=assignment.id,
             clinic_id=data.clinic_id,
             created_by=user.id,
             volunteer_id=volunteer.user_id,
+            veterinarian_id=veterinarian_id,
             title=data.title,
             description=data.description,
             mode=data.mode,

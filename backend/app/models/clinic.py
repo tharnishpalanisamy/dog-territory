@@ -79,6 +79,7 @@ class Clinic(Base):
 
     veterinarians: Mapped[list["Veterinarian"]] = relationship(
         back_populates="clinic",
+        passive_deletes=True,
     )
 
     medical_assignments: Mapped[list["MedicalAssignment"]] = relationship(

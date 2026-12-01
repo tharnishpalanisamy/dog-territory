@@ -10,7 +10,7 @@ from app.core import UserRole
 from app.database import get_db
 from app.dependencies.auth_dependency import get_current_user, require_roles
 from app.models import DogCreationRequest, DogCreationRequestImage, MedicalAssistanceRequest, User, Volunteer
-from app.models.dog_creation_request_image import DogCreationImageType
+from app.core.enums import DogCreationImageType
 from app.repositories.implementation.dog_creation_repository import DogCreationRepository
 from app.schemas.dog_creation import DogCreationCollarUpdate, DogCreationOut, DogCreationReview, DogCreationSubmit
 from app.services.implementation.dog_creation_service import DogCreationService

@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.core import DogVaccinationStatus
+
 
 class DogCreate(BaseModel):
     state: str = Field(min_length=1, max_length=50)
@@ -20,9 +22,24 @@ class DogCreate(BaseModel):
     latitude: Decimal = Field(ge=-90, le=90)
     longitude: Decimal = Field(ge=-180, le=180)
 
-    vaccination_status: str = Field(max_length=20)
+    vaccination_status: DogVaccinationStatus = DogVaccinationStatus.UNKNOWN
     vaccination_date: datetime | None = None
     booster_dose_date: datetime | None = None
+
+    @model_validator(mode="after")
+    def validate_vaccination_data(self) -> "DogCreate":
+        if self.vaccination_status == DogVaccinationStatus.VACCINATED:
+            if self.vaccination_date is None or self.booster_dose_date is None:
+                raise ValueError(
+                    "Vaccination date and next booster date are required for vaccinated dogs"
+                )
+            if self.booster_dose_date <= self.vaccination_date:
+                raise ValueError("Next booster date must be later than the vaccination date")
+        elif self.vaccination_date is not None or self.booster_dose_date is not None:
+            raise ValueError(
+                "Vaccination dates can only be set when vaccination status is vaccinated"
+            )
+        return self
 
 
 class DogUpdate(BaseModel):
@@ -36,7 +53,7 @@ class DogUpdate(BaseModel):
     status: str | None = Field(default=None, min_length=1, max_length=20)
     latitude: Decimal | None = Field(default=None, ge=-90, le=90)
     longitude: Decimal | None = Field(default=None, ge=-180, le=180)
-    vaccination_status: str | None = Field(default=None, min_length=1, max_length=20)
+    vaccination_status: DogVaccinationStatus | None = None
     vaccination_date: datetime | None = None
     next_booster_due_date: datetime | None = None
 
@@ -46,12 +63,30 @@ class DogUpdate(BaseModel):
             raise ValueError("At least one field must be provided")
         return self
 
+    @model_validator(mode="after")
+    def validate_vaccination_data(self) -> "DogUpdate":
+        if self.vaccination_status == DogVaccinationStatus.VACCINATED:
+            if self.vaccination_date is None or self.next_booster_due_date is None:
+                raise ValueError(
+                    "Vaccination date and next booster date are required for vaccinated dogs"
+                )
+            if self.next_booster_due_date <= self.vaccination_date:
+                raise ValueError("Next booster date must be later than the vaccination date")
+        elif self.vaccination_status in {
+            DogVaccinationStatus.UNKNOWN,
+            DogVaccinationStatus.NOT_VACCINATED,
+        } and (self.vaccination_date is not None or self.next_booster_due_date is not None):
+            raise ValueError(
+                "Vaccination dates can only be set when vaccination status is vaccinated"
+            )
+        return self
+
 
 class DogResponse(BaseModel):
     id: int
     dog_code: str
     status: str
-    vaccination_status: str
+    vaccination_status: DogVaccinationStatus
     vaccination_date: datetime | None
 
 
@@ -61,7 +96,7 @@ class DogSummaryResponse(BaseModel):
     estimated_age: int | None
     color: str | None
     status: str
-    vaccination_status: str
+    vaccination_status: DogVaccinationStatus
     is_sterilized: bool | None
     area_name: str
     image_url: str | None = None
@@ -86,7 +121,7 @@ class DogDetailResponse(BaseModel):
     description: str | None
     is_sterilized: bool | None
     status: str
-    vaccination_status: str
+    vaccination_status: DogVaccinationStatus
     vaccination_date: datetime | None
     next_booster_due_date: datetime | None
     state: str | None
@@ -110,7 +145,7 @@ class DogFilterParams(BaseModel):
     # Filters
     status: str | None = Field(default=None, min_length=1, max_length=20)
     is_sterilized: bool | None = None
-    vaccination_status: str | None = Field(default=None, min_length=1, max_length=20)
+    vaccination_status: DogVaccinationStatus | None = None
 
     # Location
     state: str | None = Field(default=None, min_length=1, max_length=50)

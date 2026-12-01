@@ -1,7 +1,13 @@
 from typing import Protocol
 
-from app.models import Clinic
-from app.schemas import ClinicCreate, ClinicFilterParams, ClinicUpdate
+from app.models import Clinic, User
+from app.schemas import (
+    ClinicCreate,
+    ClinicFilterParams,
+    ClinicRegistrationRequestCreate,
+    ClinicRequestReview,
+    ClinicUpdate,
+)
 
 
 class ClinicServiceProtocol(Protocol):
@@ -9,10 +15,30 @@ class ClinicServiceProtocol(Protocol):
 
     async def get_all(
         self, filters: ClinicFilterParams, limit: int, offset: int
-    ) -> list[Clinic]: ...
+    ) -> tuple[list[Clinic], int]: ...
+
+    async def statistics(self) -> dict[str, int]: ...
+
+    async def assign_veterinarian(
+        self, veterinarian_id: int, clinic_id: int | None
+    ): ...
 
     async def get_by_id(self, clinic_id: int) -> Clinic: ...
 
     async def update(self, clinic_id: int, data: ClinicUpdate) -> Clinic: ...
 
     async def delete(self, clinic_id: int) -> None: ...
+
+    async def create_request(
+        self, data: ClinicRegistrationRequestCreate, user: User
+    ): ...
+    async def list_my_requests(self, user: User, limit: int, offset: int): ...
+    async def get_my_request(self, request_id: int, user: User): ...
+    async def update_my_request(
+        self, request_id: int, data: ClinicRegistrationRequestCreate, user: User
+    ): ...
+    async def delete_my_request(self, request_id: int, user: User): ...
+    async def list_all_requests(self, limit: int, offset: int): ...
+    async def review_request(
+        self, request_id: int, payload: ClinicRequestReview, admin: User, approve: bool
+    ): ...

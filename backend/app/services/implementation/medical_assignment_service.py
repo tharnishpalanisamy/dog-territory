@@ -14,7 +14,7 @@ from app.exceptions import (
     VolunteerNotApprovedException,
     VolunteerNotFoundException,
 )
-from app.models import MedicalAssignment, User
+from app.models import Clinic, MedicalAssignment, User, Veterinarian
 from app.repositories.protocols import (
     MedicalAssignmentRepositoryProtocol,
     WorkAssignmentRepositoryProtocol,
@@ -39,11 +39,28 @@ class MedicalAssignmentService:
         if user.role != UserRole.VOLUNTEER:
             raise NotAuthorizedException("Only volunteers can admit dogs to a clinic")
         await self._require_approved_volunteer(user)
+        clinic = await self.db.get(Clinic, data.clinic_id)
+        if clinic is None:
+            raise NotAuthorizedException("Selected clinic does not exist")
+        if not clinic.is_active:
+            raise NotAuthorizedException(
+                "New medical assignments require an active clinic"
+            )
+        if data.veterinarian_id is not None:
+            veterinarian = await self.db.get(Veterinarian, data.veterinarian_id)
+            if (
+                veterinarian is None
+                or veterinarian.approval_status != VeterinarianApprovalStatus.APPROVED
+                or veterinarian.clinic_id != clinic.id
+            ):
+                raise NotAuthorizedException(
+                    "Select an approved veterinarian at the chosen clinic"
+                )
         assignment = MedicalAssignment(
-            **data.model_dump(),
+            **data.model_dump(exclude={"veterinarian_id"}),
             created_by=user.id,
             volunteer_id=user.id,
-            veterinarian_id=None,
+            veterinarian_id=data.veterinarian_id,
         )
         try:
             result = await self.repository.create(assignment)

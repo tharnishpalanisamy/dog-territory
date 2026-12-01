@@ -1,5 +1,4 @@
 from datetime import datetime
-from enum import Enum
 from typing import TYPE_CHECKING
 
 from sqlalchemy import (
@@ -14,15 +13,11 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.enums import DogCreationImageType
 from app.database.base import Base
 
 if TYPE_CHECKING:
     from app.models.dog_creation_request import DogCreationRequest
-
-
-class DogCreationImageType(str, Enum):
-    DOG_PHOTO = "dog_photo"
-    COLLAR_EVIDENCE = "collar_evidence"
 
 
 class DogCreationRequestImage(Base):

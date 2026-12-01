@@ -5,15 +5,18 @@ from typing import TYPE_CHECKING
 from sqlalchemy import (
     Boolean,
     DateTime,
+    Enum,
     ForeignKey,
     Integer,
     Numeric,
     String,
     UniqueConstraint,
     func,
+    inspect,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core import DogVaccinationStatus
 from app.database.base import Base
 
 if TYPE_CHECKING:
@@ -57,7 +60,14 @@ class Dog(Base):
     latitude: Mapped[Decimal] = mapped_column(Numeric(10, 7), nullable=False)
     longitude: Mapped[Decimal] = mapped_column(Numeric(10, 7), nullable=False)
 
-    vaccination_status: Mapped[str] = mapped_column(String(20), nullable=False)
+    vaccination_status: Mapped[DogVaccinationStatus] = mapped_column(
+        Enum(
+            DogVaccinationStatus,
+            name="dog_vaccination_status_enum",
+            values_callable=lambda values: [item.value for item in values],
+        ),
+        nullable=False,
+    )
 
     vaccination_date: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -96,3 +106,11 @@ class Dog(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+
+    @property
+    def image_url(self) -> str | None:
+        if "images" in inspect(self).unloaded:
+            return None
+        primary = next((image for image in self.images if image.is_primary), None)
+        selected = primary or (self.images[0] if self.images else None)
+        return selected.image_url if selected else None

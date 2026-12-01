@@ -56,6 +56,12 @@ class CollarStatus(str, enum.Enum):
     ATTACHED = "attached"
 
 
+class DogVaccinationStatus(str, enum.Enum):
+    UNKNOWN = "unknown"
+    NOT_VACCINATED = "not_vaccinated"
+    VACCINATED = "vaccinated"
+
+
 class AssignmentPriority(str, enum.Enum):
     LOW = "low"
     NORMAL = "normal"
@@ -148,3 +154,14 @@ class MedicalAssignmentUpdateType(str, enum.Enum):
     PROGRESS = "progress"
     READY_FOR_RELEASE = "ready_for_release"
     FOLLOW_UP = "follow_up"
+
+
+class ClinicRequestStatus(str, enum.Enum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
+class DogCreationImageType(str, enum.Enum):
+    DOG_PHOTO = "dog_photo"
+    COLLAR_EVIDENCE = "collar_evidence"

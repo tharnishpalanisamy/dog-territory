@@ -1,7 +1,7 @@
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from app.core import MedicalAssignmentStatus, UserRole, VeterinarianApprovalStatus
+from app.core import DogVaccinationStatus, MedicalAssignmentStatus, UserRole, VeterinarianApprovalStatus
 from app.models import Dog, MedicalAssignment, MedicalAssistanceRequest, VeterinaryRecord, Veterinarian
 
 
@@ -31,7 +31,7 @@ class VeterinaryRecordService:
             if data.vaccination_administered and dog_id is not None:
                 dog = await self.db.get(Dog, dog_id)
                 if dog is not None:
-                    dog.vaccination_status = "vaccinated"
+                    dog.vaccination_status = DogVaccinationStatus.VACCINATED
                     dog.vaccination_date = data.vaccination_date
                     dog.next_booster_due_date = data.next_booster_due_date
             await self.db.commit()

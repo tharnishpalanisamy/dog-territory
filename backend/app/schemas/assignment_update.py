@@ -64,7 +64,8 @@ class AssignmentUpdateResponse(BaseModel):
 
 
 class ClinicAdmissionCreate(BaseModel):
-    clinic_id: int
+    clinic_id: int = Field(gt=0)
+    veterinarian_id: int | None = Field(default=None, gt=0)
     title: str = Field(min_length=3, max_length=150)
     description: str = Field(min_length=5)
     mode: MedicalAssignmentMode

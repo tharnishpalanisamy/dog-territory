@@ -11,6 +11,7 @@ import {
   UserRound,
   ChevronRight,
   HeartPulse,
+  Building2,
 } from "lucide-react";
 
 type UserRole = "ADMIN" | "VOLUNTEER" | "VETERINARIAN" | "USER";
@@ -35,6 +36,8 @@ const navigation: Record<UserRole, NavItem[]> = {
     { label: "Reports", path: "/admin/reports", icon: FileText },
     { label: "Volunteers", path: "/admin/volunteers", icon: Users },
     { label: "Veterinarians", path: "/admin/veterinarians", icon: Stethoscope },
+    { label: "Clinics", path: "/admin/clinics", icon: Building2 },
+    { label: "Clinic Requests", path: "/admin/clinic-requests", icon: ClipboardList },
     { label: "Assignments", path: "/admin/assignments", icon: ClipboardList },
     { label: "Medical Requests", path: "/admin/medical-assistance-requests", icon: HeartPulse },
     { label: "Users", path: "/admin/users", icon: UserRound },
@@ -47,11 +50,13 @@ const navigation: Record<UserRole, NavItem[]> = {
     { label: "Available Tasks", path: "/volunteer/tasks", icon: ClipboardList },
     { label: "My Assignments", path: "/volunteer/assignments", icon: FileText },
     { label: "My Reports", path: "/volunteer/reports", icon: FileText },
+    { label: "Clinics", path: "/volunteer/clinics", icon: Building2 },
   ],
 
   VETERINARIAN: [
     { label: "Overview", path: "/veterinarian", icon: LayoutDashboard },
     { label: "Medical Care", path: "/veterinarian/medical-care", icon: HeartPulse },
+    { label: "Clinics", path: "/veterinarian/clinics", icon: Building2 },
     { label: "Assigned Dogs", path: "/veterinarian/dogs", icon: Dog },
     { label: "Medical Records", path: "/veterinarian/records", icon: FileText },
     {
@@ -72,6 +77,7 @@ const navigation: Record<UserRole, NavItem[]> = {
     { label: "My Reports", path: "/user/reports", icon: FileText },
     { label: "Volunteers", path: "/user/volunteers", icon: Users },
     { label: "Veterinarians", path: "/user/veterinarians", icon: Stethoscope },
+    { label: "Clinics", path: "/user/clinics", icon: Building2 },
   ],
 };
 

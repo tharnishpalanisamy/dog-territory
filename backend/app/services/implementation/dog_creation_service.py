@@ -4,9 +4,9 @@ from fastapi import HTTPException
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import CollarStatus, DogCreationStatus, DogMedicalCondition
+from app.core import CollarStatus, DogCreationStatus, DogMedicalCondition, DogVaccinationStatus
 from app.models import Dog, DogCreationRequest, DogImage
-from app.models.dog_creation_request_image import DogCreationImageType
+from app.core.enums import DogCreationImageType
 from app.repositories.implementation.dog_creation_repository import DogCreationRepository
 
 
@@ -62,7 +62,7 @@ class DogCreationService:
             dog = Dog(dog_code=row.dog_code, dog_number=row.dog_number, estimated_age=row.estimated_age, color=row.color,
                       description=row.description, is_sterilized=None, status="active", state=row.state,
                       district=row.district, area_name=row.area_name, pincode=row.pincode,
-                      latitude=row.latitude, longitude=row.longitude, vaccination_status="unknown", created_by=admin_id)
+                      latitude=row.latitude, longitude=row.longitude, vaccination_status=DogVaccinationStatus.UNKNOWN, created_by=admin_id)
             self.db.add(dog)
             await self.db.flush()
             photos = [image for image in row.images if image.image_type == DogCreationImageType.DOG_PHOTO]
@@ -87,7 +87,7 @@ class DogCreationService:
                 record.dog_id = row.dog_id
                 if record.vaccination_administered and not vaccination_applied:
                     dog = await self.db.get(Dog, row.dog_id)
-                    dog.vaccination_status = "vaccinated"
+                    dog.vaccination_status = DogVaccinationStatus.VACCINATED
                     dog.vaccination_date = record.vaccination_date
                     dog.next_booster_due_date = record.next_booster_due_date
                     vaccination_applied = True

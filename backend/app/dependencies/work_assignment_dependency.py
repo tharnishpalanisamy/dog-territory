@@ -98,6 +98,7 @@ def get_work_assignment_update_service(
         work_assignment_repository,
         medical_assignment_repository,
         volunteer_repository,
+        ClinicRepository(db),
     )
 
 

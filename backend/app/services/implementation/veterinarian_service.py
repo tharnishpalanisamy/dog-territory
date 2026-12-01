@@ -64,10 +64,16 @@ class VeterinarianService:
             Path(path).unlink(missing_ok=True)
 
     async def _validate_clinic(self, clinic_id: int) -> None:
-        if await self.clinic_repository.get_by_id(clinic_id) is None:
+        clinic = await self.clinic_repository.get_by_id(clinic_id)
+        if clinic is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Clinic with id {clinic_id} not found",
+            )
+        if not clinic.is_active:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Veterinarian applications require an active clinic",
             )
 
     async def apply(
@@ -122,7 +128,12 @@ class VeterinarianService:
     ) -> Veterinarian:
         veterinarian = await self.get_mine(user)
         fields = data.model_dump(exclude_unset=True)
-        if "clinic_id" in fields and fields["clinic_id"] is not None:
+        if "clinic_id" in fields:
+            if fields["clinic_id"] is None:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Only administrators can remove a clinic association",
+                )
             await self._validate_clinic(fields["clinic_id"])
         if "license_number" in fields and fields["license_number"] is not None:
             if await self.repository.license_number_exists(
@@ -175,9 +186,10 @@ class VeterinarianService:
         clinic_id: int | None,
         page: int,
         limit: int,
+        unassigned: bool = False,
     ) -> list[Veterinarian]:
         return await self.repository.get_all(
-            approval_status, clinic_id, limit, (page - 1) * limit
+            approval_status, clinic_id, limit, (page - 1) * limit, unassigned
         )
 
     async def get_pending(self, page: int, limit: int) -> list[Veterinarian]:

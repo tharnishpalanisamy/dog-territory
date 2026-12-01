@@ -61,6 +61,7 @@ class VeterinarianApprovalUpdate(BaseModel):
 class VeterinarianFilterParams(BaseModel):
     approval_status: VeterinarianApprovalStatus | None = None
     clinic_id: int | None = Field(default=None, gt=0)
+    unassigned: bool = False
 
 
 class VeterinarianResponse(BaseModel):
@@ -68,7 +69,7 @@ class VeterinarianResponse(BaseModel):
 
     id: int
     user_id: int
-    clinic_id: int
+    clinic_id: int | None
     full_name: str
     phone: str
     qualification: str
@@ -89,7 +90,7 @@ class VeterinarianPublicResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    clinic_id: int
+    clinic_id: int | None
     full_name: str
     qualification: str
     specialization: str | None

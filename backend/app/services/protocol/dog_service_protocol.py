@@ -1,4 +1,5 @@
 from typing import Protocol
+from fastapi import UploadFile
 
 from app.models import User
 from app.schemas import (
@@ -12,7 +13,7 @@ from app.schemas import (
 
 class DogServiceProtocol(Protocol):
     async def create_dog(
-        self, dog_data: DogCreate, current_user: User
+        self, dog_data: DogCreate, current_user: User, images: list[UploadFile] | None = None
     ) -> DogDetailResponse: ...
 
     async def get_all_dogs(

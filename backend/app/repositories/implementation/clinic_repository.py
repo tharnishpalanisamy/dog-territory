@@ -1,7 +1,13 @@
-from sqlalchemy import or_, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
-from app.models import Clinic
+from app.models import (
+    Clinic,
+    ClinicRegistrationRequest,
+    MedicalAssignment,
+    Veterinarian,
+)
 from app.schemas import ClinicFilterParams
 
 
@@ -16,12 +22,61 @@ class ClinicRepository:
         return clinic
 
     async def get_by_id(self, clinic_id: int) -> Clinic | None:
-        return await self.db.get(Clinic, clinic_id)
+        result = await self.db.scalars(
+            select(Clinic)
+            .options(
+                selectinload(Clinic.veterinarians),
+                selectinload(Clinic.medical_assignments).selectinload(
+                    MedicalAssignment.updates
+                ),
+            )
+            .where(Clinic.id == clinic_id)
+        )
+        return result.first()
 
-    async def get_all(
-        self, filters: ClinicFilterParams, limit: int, offset: int
-    ) -> list[Clinic]:
-        query = select(Clinic)
+    async def create_request(
+        self, request: ClinicRegistrationRequest
+    ) -> ClinicRegistrationRequest:
+        self.db.add(request)
+        await self.db.flush()
+        await self.db.refresh(request)
+        return request
+
+    async def get_request(
+        self, request_id: int, *, lock: bool = False
+    ) -> ClinicRegistrationRequest | None:
+        query = select(ClinicRegistrationRequest).where(
+            ClinicRegistrationRequest.id == request_id
+        )
+        if lock:
+            query = query.with_for_update()
+        return await self.db.scalar(query)
+
+    async def list_requests(
+        self, *, submitter_id: int | None = None, limit: int = 50, offset: int = 0
+    ):
+        query = select(ClinicRegistrationRequest)
+        if submitter_id is not None:
+            query = query.where(ClinicRegistrationRequest.submitted_by == submitter_id)
+        return list(
+            (
+                await self.db.scalars(
+                    query.order_by(
+                        ClinicRegistrationRequest.created_at.desc(),
+                        ClinicRegistrationRequest.id.desc(),
+                    )
+                    .limit(limit)
+                    .offset(offset)
+                )
+            ).all()
+        )
+
+    async def delete_request(self, request: ClinicRegistrationRequest) -> None:
+        await self.db.delete(request)
+        await self.db.flush()
+
+    @staticmethod
+    def _conditions(filters: ClinicFilterParams):
         conditions = []
         if filters.city is not None:
             conditions.append(Clinic.city.ilike(filters.city))
@@ -32,17 +87,49 @@ class ClinicRepository:
         if filters.is_active is not None:
             conditions.append(Clinic.is_active == filters.is_active)
         if filters.search is not None:
-            pattern = f"%{filters.search}%"
-            conditions.append(
-                or_(Clinic.name.ilike(pattern), Clinic.address.ilike(pattern))
-            )
+            conditions.append(Clinic.name.ilike(f"%{filters.search}%"))
+        return conditions
+
+    async def get_all(
+        self, filters: ClinicFilterParams, limit: int, offset: int
+    ) -> list[Clinic]:
+        query = select(Clinic)
         result = await self.db.scalars(
-            query.where(*conditions)
+            query.options(selectinload(Clinic.veterinarians))
+            .where(*self._conditions(filters))
             .order_by(Clinic.name, Clinic.id)
             .limit(limit)
             .offset(offset)
         )
         return result.all()
+
+    async def count(self, filters: ClinicFilterParams) -> int:
+        return int(
+            await self.db.scalar(
+                select(func.count(Clinic.id)).where(*self._conditions(filters))
+            )
+            or 0
+        )
+
+    async def statistics(self) -> dict[str, int]:
+        result = await self.db.execute(
+            select(
+                func.count(Clinic.id),
+                func.count(Clinic.id).filter(Clinic.is_active.is_(True)),
+                func.count(Clinic.id).filter(Clinic.is_active.is_(False)),
+                func.count(Clinic.id).filter(
+                    Clinic.id.in_(select(Veterinarian.clinic_id).distinct())
+                ),
+            )
+        )
+        total, active, inactive, with_vets = result.one()
+        return {
+            "total": total,
+            "active": active,
+            "inactive": inactive,
+            "with_veterinarians": with_vets,
+            "without_veterinarians": total - with_vets,
+        }
 
     async def update(self, clinic: Clinic, fields: dict) -> Clinic:
         for field, value in fields.items():

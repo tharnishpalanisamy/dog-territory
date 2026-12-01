@@ -37,9 +37,9 @@ class Veterinarian(Base):
         index=True,
     )
 
-    clinic_id: Mapped[int] = mapped_column(
+    clinic_id: Mapped[int | None] = mapped_column(
         ForeignKey("clinics.id", ondelete="RESTRICT"),
-        nullable=False,
+        nullable=True,
         index=True,
     )
 
@@ -123,7 +123,7 @@ class Veterinarian(Base):
         foreign_keys=[reviewed_by],
     )
 
-    clinic: Mapped["Clinic"] = relationship(
+    clinic: Mapped["Clinic | None"] = relationship(
         back_populates="veterinarians",
     )
 

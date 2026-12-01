@@ -6,9 +6,12 @@ from app.core import MedicalAssignmentMode, MedicalAssignmentStatus
 
 
 class MedicalAssignmentCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     dog_id: int | None = Field(default=None, gt=0)
     work_assignment_id: int | None = Field(default=None, gt=0)
     clinic_id: int = Field(gt=0)
+    veterinarian_id: int | None = Field(default=None, gt=0)
     title: str = Field(min_length=1, max_length=150)
     description: str = Field(min_length=1)
     mode: MedicalAssignmentMode = MedicalAssignmentMode.CLINIC

@@ -125,7 +125,7 @@ async def get_veterinarian_applications(
     limit: int = Query(default=20, ge=1, le=100),
 ):
     return await service.get_all(
-        filters.approval_status, filters.clinic_id, page, limit
+        filters.approval_status, filters.clinic_id, page, limit, filters.unassigned
     )
 
 @router.get("/nearby", response_model=list[VeterinarianPublicResponse])

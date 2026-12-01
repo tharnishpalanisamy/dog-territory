@@ -1,6 +1,8 @@
+from datetime import datetime
+from decimal import Decimal
 from typing import Annotated
 
-from app.core import UserRole
+from app.core import DogVaccinationStatus, UserRole
 from app.dependencies import get_dog_service, get_volunteer_service, require_roles
 from app.models import User
 from app.schemas import (
@@ -11,9 +13,54 @@ from app.schemas import (
     DogUpdate,
 )
 from app.services.protocol import DogServiceProtocol, VolunteerServiceProtocol
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
+from pydantic import ValidationError
 
 router = APIRouter(prefix="/dogs", tags=["Dog"])
+
+
+@router.post(
+    "/admin-direct",
+    response_model=DogDetailResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_admin_dog_directly(
+    state: Annotated[str, Form(min_length=1, max_length=50)],
+    district: Annotated[str, Form(min_length=1, max_length=50)],
+    area_name: Annotated[str, Form(min_length=1, max_length=100)],
+    pin_code: Annotated[str, Form(pattern=r"^[1-9][0-9]{5}$")],
+    latitude: Annotated[Decimal, Form(ge=-90, le=90)],
+    longitude: Annotated[Decimal, Form(ge=-180, le=180)],
+    user: Annotated[User, Depends(require_roles(UserRole.ADMIN))],
+    service: Annotated[DogServiceProtocol, Depends(get_dog_service)],
+    estimated_age: Annotated[int | None, Form(ge=0, le=30)] = None,
+    color: Annotated[str | None, Form(max_length=50)] = None,
+    description: Annotated[str | None, Form(max_length=255)] = None,
+    is_sterilized: Annotated[bool | None, Form()] = None,
+    vaccination_status: Annotated[DogVaccinationStatus, Form()] = DogVaccinationStatus.UNKNOWN,
+    vaccination_date: Annotated[datetime | None, Form()] = None,
+    booster_dose_date: Annotated[datetime | None, Form()] = None,
+    images: Annotated[list[UploadFile] | None, File()] = None,
+) -> DogDetailResponse:
+    try:
+        dog_data = DogCreate(
+            state=state,
+            district=district,
+            area_name=area_name,
+            pin_code=pin_code,
+            latitude=latitude,
+            longitude=longitude,
+            estimated_age=estimated_age,
+            color=color,
+            description=description,
+            is_sterilized=is_sterilized,
+            vaccination_status=vaccination_status,
+            vaccination_date=vaccination_date,
+            booster_dose_date=booster_dose_date,
+        )
+    except ValidationError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return await service.create_dog(dog_data, user, images)
 
 
 # CREATE DOG

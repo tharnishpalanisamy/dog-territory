@@ -28,6 +28,7 @@ class VeterinarianServiceProtocol(Protocol):
         clinic_id: int | None,
         page: int,
         limit: int,
+        unassigned: bool = False,
     ) -> list[Veterinarian]: ...
 
     async def get_pending(self, page: int, limit: int) -> list[Veterinarian]: ...

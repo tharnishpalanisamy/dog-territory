@@ -21,6 +21,7 @@ class VeterinarianRepositoryProtocol(Protocol):
         clinic_id: int | None,
         limit: int,
         offset: int,
+        unassigned: bool = False,
     ) -> list[Veterinarian]: ...
 
     async def get_nearby(
