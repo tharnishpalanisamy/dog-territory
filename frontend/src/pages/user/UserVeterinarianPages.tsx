@@ -206,7 +206,7 @@ export default function UserVeterinariansPage() {
       setClinicsLoading(true);
       setClinicError("");
 
-      const response = await api.get<Clinic[]>("/clinics/", {
+      const response = await api.get<{ items: Clinic[] }>("/clinics/", {
         params: {
           limit: CLINICS_LIMIT,
           offset: 0,
@@ -214,7 +214,8 @@ export default function UserVeterinariansPage() {
         },
       });
 
-      const rows = Array.isArray(response.data) ? response.data : [];
+      // The clinics endpoint returns a paginated object, not a plain array.
+      const rows = Array.isArray(response.data?.items) ? response.data.items : [];
       setClinics(rows.filter((clinic) => clinic.is_active));
     } catch (err) {
       setClinicError(getErrorMessage(err));
