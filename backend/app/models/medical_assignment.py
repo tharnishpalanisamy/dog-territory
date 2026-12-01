@@ -11,6 +11,7 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import inspect
 
 from app.core import (
     MedicalAssignmentMode,
@@ -164,3 +165,23 @@ class MedicalAssignment(Base):
     request: Mapped["MedicalAssistanceRequest | None"] = relationship(
         back_populates="medical_assignment",
     )
+
+    @property
+    def provisional_dog(self):
+        if "request" in inspect(self).unloaded:
+            return None
+        request = self.request
+        dog = request.dog_creation_request if request else None
+        if dog is None:
+            return None
+        return {
+            "id": dog.id,
+            "area_name": dog.area_name,
+            "pincode": dog.pincode,
+            "estimated_age": dog.estimated_age,
+            "color": dog.color,
+            "description": dog.description,
+            "medical_condition": dog.medical_condition.value,
+            "medical_notes": dog.medical_notes,
+            "images": [image.image_url for image in dog.images if image.image_url],
+        }

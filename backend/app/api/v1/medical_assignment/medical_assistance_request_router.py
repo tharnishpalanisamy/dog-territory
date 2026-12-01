@@ -1,6 +1,11 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.database import get_db
+from app.models import DogCreationRequest, MedicalAssistanceRequest, Volunteer
+from app.utilities import delete_image, save_image
 
 from app.core import MedicalRequestStatus, MedicalSeverity, UserRole
 from app.dependencies import get_medical_assistance_request_service, require_roles
@@ -18,6 +23,33 @@ router = APIRouter(prefix="/medical-assistance-requests", tags=["Medical Assista
 
 def response(request):
     return MedicalAssistanceRequestResponse.from_request(request)
+
+
+@router.post("/dog-creation/{dog_request_id}", status_code=status.HTTP_201_CREATED, response_model=MedicalAssistanceRequestResponse)
+async def create_provisional_dog_request(dog_request_id: int,
+    issue_type: Annotated[str, Form()], severity: Annotated[str, Form()],
+    description: Annotated[str, Form()], user: Annotated[User, Depends(require_roles(UserRole.VOLUNTEER))],
+    db: Annotated[AsyncSession, Depends(get_db)], additional_notes: Annotated[str | None, Form()] = None,
+    images: Annotated[list[UploadFile] | None, File()] = None):
+    volunteer = await db.scalar(select(Volunteer).where(Volunteer.user_id == user.id))
+    dog_request = await db.get(DogCreationRequest, dog_request_id)
+    if volunteer is None or volunteer.approval_status.value != "approved": raise HTTPException(403, "Approved volunteers only")
+    if dog_request is None or dog_request.submitted_by != user.id: raise HTTPException(404, "Your provisional dog request was not found")
+    if len(images or []) > 8: raise HTTPException(400, "A maximum of 8 supporting images is allowed")
+    data = MedicalAssistanceRequestCreate(issue_type=issue_type, severity=severity, description=description, additional_notes=additional_notes)
+    paths = []
+    try:
+        for image in images or []: paths.append(await save_image(image))
+        medical_request = MedicalAssistanceRequest(dog_creation_request_id=dog_request.id, dog_id=dog_request.dog_id,
+            work_assignment_id=dog_request.work_assignment_id, requested_by=user.id, issue_type=data.issue_type,
+            severity=data.severity, description=data.description, image_references=paths, additional_notes=data.additional_notes)
+        db.add(medical_request); await db.commit()
+        from app.repositories.implementation.medical_assistance_request_repository import MedicalAssistanceRequestRepository
+        return response(await MedicalAssistanceRequestRepository(db).get_by_id(medical_request.id))
+    except Exception:
+        await db.rollback()
+        for path in paths: delete_image(path)
+        raise
 
 
 @router.post("/assignments/{assignment_id}", status_code=status.HTTP_201_CREATED, response_model=MedicalAssistanceRequestResponse)

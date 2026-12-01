@@ -49,3 +49,4 @@ class MedicalAssignmentResponse(BaseModel):
     created_at: datetime
     claimed_at: datetime | None
     completed_at: datetime | None
+    provisional_dog: dict | None = None

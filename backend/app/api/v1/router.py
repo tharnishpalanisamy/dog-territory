@@ -4,6 +4,7 @@ from app.api.v1.assignment_updates import assignment_update_router
 from app.api.v1.auth import auth_router
 from app.api.v1.clinic import clinic_router
 from app.api.v1.dogs import dog_router
+from app.api.v1.dogs.dog_creation_router import router as dog_creation_router, admin_router as admin_dog_creation_router
 from app.api.v1.medical_assignment import (
     medical_assignment_router,
     medical_assignment_update_router,
@@ -28,6 +29,8 @@ router.include_router(clinic_router)
 router.include_router(volunteer_router)
 router.include_router(veterinarian_router)
 router.include_router(dog_router)
+router.include_router(dog_creation_router)
+router.include_router(admin_dog_creation_router)
 router.include_router(reports_router)
 router.include_router(assignment_router)
 router.include_router(assignment_update_router)

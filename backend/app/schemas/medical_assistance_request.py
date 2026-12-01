@@ -39,7 +39,8 @@ class MedicalAssistanceRequestResponse(BaseModel):
 
     id: int
     dog_id: int | None
-    work_assignment_id: int
+    work_assignment_id: int | None
+    dog_creation_request_id: int | None = None
     requested_by: int
     issue_type: MedicalIssueType
     severity: MedicalSeverity
@@ -53,12 +54,14 @@ class MedicalAssistanceRequestResponse(BaseModel):
     updated_at: datetime
     reviewed_at: datetime | None
     medical_assignment_id: int | None = None
+    provisional_dog: dict | None = None
 
     @classmethod
     def from_request(cls, request):
         return cls(
             id=request.id, dog_id=request.dog_id,
             work_assignment_id=request.work_assignment_id,
+            dog_creation_request_id=request.dog_creation_request_id,
             requested_by=request.requested_by, issue_type=request.issue_type,
             severity=request.severity, description=request.description,
             image_references=request.image_references,
@@ -67,4 +70,18 @@ class MedicalAssistanceRequestResponse(BaseModel):
             created_at=request.created_at, updated_at=request.updated_at,
             reviewed_at=request.reviewed_at,
             medical_assignment_id=request.medical_assignment.id if request.medical_assignment else None,
+            provisional_dog=(
+                {
+                    "id": request.dog_creation_request.id,
+                    "area_name": request.dog_creation_request.area_name,
+                    "pincode": request.dog_creation_request.pincode,
+                    "estimated_age": request.dog_creation_request.estimated_age,
+                    "color": request.dog_creation_request.color,
+                    "description": request.dog_creation_request.description,
+                    "medical_condition": request.dog_creation_request.medical_condition.value,
+                    "medical_notes": request.dog_creation_request.medical_notes,
+                    "images": [image.image_url for image in request.dog_creation_request.images if image.image_url],
+                }
+                if request.dog_creation_request else None
+            ),
         )

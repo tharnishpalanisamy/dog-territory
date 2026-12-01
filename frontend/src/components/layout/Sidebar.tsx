@@ -31,6 +31,7 @@ const navigation: Record<UserRole, NavItem[]> = {
   ADMIN: [
     { label: "Overview", path: "/admin", icon: LayoutDashboard },
     { label: "Dogs", path: "/admin/dogs", icon: Dog },
+    { label: "Dog Creation", path: "/admin/dog-creation", icon: ClipboardList },
     { label: "Reports", path: "/admin/reports", icon: FileText },
     { label: "Volunteers", path: "/admin/volunteers", icon: Users },
     { label: "Veterinarians", path: "/admin/veterinarians", icon: Stethoscope },
@@ -42,6 +43,7 @@ const navigation: Record<UserRole, NavItem[]> = {
   VOLUNTEER: [
     { label: "Overview", path: "/volunteer", icon: LayoutDashboard },
     { label: "Explore Dogs", path: "/volunteer/dogs", icon: Dog },
+    { label: "Dog Identification", path: "/volunteer/dog-creation", icon: ClipboardList },
     { label: "Available Tasks", path: "/volunteer/tasks", icon: ClipboardList },
     { label: "My Assignments", path: "/volunteer/assignments", icon: FileText },
     { label: "My Reports", path: "/volunteer/reports", icon: FileText },
@@ -49,6 +51,7 @@ const navigation: Record<UserRole, NavItem[]> = {
 
   VETERINARIAN: [
     { label: "Overview", path: "/veterinarian", icon: LayoutDashboard },
+    { label: "Medical Care", path: "/veterinarian/medical-care", icon: HeartPulse },
     { label: "Assigned Dogs", path: "/veterinarian/dogs", icon: Dog },
     { label: "Medical Records", path: "/veterinarian/records", icon: FileText },
     {

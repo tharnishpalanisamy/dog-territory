@@ -9,6 +9,7 @@ from app.database.base import Base
 
 if TYPE_CHECKING:
     from app.models.dog import Dog
+    from app.models.dog_creation_request import DogCreationRequest
     from app.models.medical_assignment import MedicalAssignment
     from app.models.user import User
     from app.models.work_assignments import WorkAssignment
@@ -29,8 +30,11 @@ class MedicalAssistanceRequest(Base):
     dog_id: Mapped[int | None] = mapped_column(
         ForeignKey("dogs.id", ondelete="SET NULL"), index=True
     )
-    work_assignment_id: Mapped[int] = mapped_column(
+    work_assignment_id: Mapped[int | None] = mapped_column(
         ForeignKey("work_assignments.id", ondelete="CASCADE"), index=True
+    )
+    dog_creation_request_id: Mapped[int | None] = mapped_column(
+        ForeignKey("dog_creation_requests.id", ondelete="SET NULL"), nullable=True, index=True
     )
     requested_by: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="RESTRICT"), index=True
@@ -81,7 +85,8 @@ class MedicalAssistanceRequest(Base):
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     dog: Mapped["Dog | None"] = relationship()
-    work_assignment: Mapped["WorkAssignment"] = relationship(
+    dog_creation_request: Mapped["DogCreationRequest | None"] = relationship(back_populates="medical_assistance_requests")
+    work_assignment: Mapped["WorkAssignment | None"] = relationship(
         back_populates="medical_requests"
     )
     requester: Mapped["User"] = relationship(foreign_keys=[requested_by])

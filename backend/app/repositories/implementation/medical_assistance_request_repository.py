@@ -2,7 +2,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from app.core import MedicalRequestStatus, MedicalSeverity
-from app.models import MedicalAssignment, MedicalAssistanceRequest, WorkAssignment
+from app.models import DogCreationRequest, MedicalAssignment, MedicalAssistanceRequest, WorkAssignment
 
 
 class MedicalAssistanceRequestRepository:
@@ -21,6 +21,7 @@ class MedicalAssistanceRequestRepository:
             .options(
                 selectinload(MedicalAssistanceRequest.requester),
                 selectinload(MedicalAssistanceRequest.dog),
+                selectinload(MedicalAssistanceRequest.dog_creation_request).selectinload(DogCreationRequest.images),
                 selectinload(MedicalAssistanceRequest.work_assignment),
                 selectinload(MedicalAssistanceRequest.medical_assignment),
             )
@@ -30,7 +31,10 @@ class MedicalAssistanceRequestRepository:
     async def get_for_assignment(self, assignment_id: int):
         return await self.db.scalar(
             select(MedicalAssistanceRequest)
-            .options(selectinload(MedicalAssistanceRequest.medical_assignment))
+            .options(
+                selectinload(MedicalAssistanceRequest.medical_assignment),
+                selectinload(MedicalAssistanceRequest.dog_creation_request).selectinload(DogCreationRequest.images),
+            )
             .where(MedicalAssistanceRequest.work_assignment_id == assignment_id)
             .order_by(MedicalAssistanceRequest.created_at.desc())
         )
@@ -47,6 +51,7 @@ class MedicalAssistanceRequestRepository:
         query = select(MedicalAssistanceRequest).options(
             selectinload(MedicalAssistanceRequest.requester),
             selectinload(MedicalAssistanceRequest.dog),
+            selectinload(MedicalAssistanceRequest.dog_creation_request).selectinload(DogCreationRequest.images),
             selectinload(MedicalAssistanceRequest.work_assignment),
             selectinload(MedicalAssistanceRequest.medical_assignment),
         )

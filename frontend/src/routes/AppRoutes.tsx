@@ -28,6 +28,8 @@ import AdminVeterinariansPage from "../pages/admin/VeterinariansPage";
 import AdminUsersPage, { AdminUserDetailsPage } from "../pages/admin/UsersPage";
 import MedicalAssistanceRequestsPage from "../pages/admin/MedicalAssistanceRequestsPage";
 import AdminAssignmentsPage from "../pages/admin/AssignmentsPage";
+import { AdminDogCreationPage, VolunteerDogCreationPage } from "../pages/dogs/DogCreationPages";
+import VeterinarianMedicalCarePage from "../pages/veterinarian/MedicalCarePage";
 import { useAuth } from "../hooks/useAuth";
 
 const appRoles = ["USER", "VOLUNTEER", "VETERINARIAN", "ADMIN"] as const;
@@ -59,6 +61,7 @@ function AppRoutes() {
 
         <Route path="dogs" element={<ExploreDogs />} />
         <Route path="dogs/create" element={<DogsPage />} />
+        <Route path="dog-creation" element={<AdminDogCreationPage />} />
         <Route path="dogs/:id/edit" element={<DogDetail />} />
         <Route path="dogs/:id" element={<DogDetail />} />
 
@@ -82,6 +85,7 @@ function AppRoutes() {
         <Route index element={<VolunteerOverview />} />
 
         <Route path="dogs" element={<DogsPage />} />
+        <Route path="dog-creation" element={<VolunteerDogCreationPage />} />
         <Route path="dogs/:dog_id" element={<DogDetail />} />
         <Route path="tasks" element={<AvailableTasksPage />} />
         <Route path="tasks/:id" element={<AssignmentDetailsPage />} />
@@ -97,6 +101,7 @@ function AppRoutes() {
 
       <Route path="/veterinarian" element={<AppLayout role="VETERINARIAN" />}>
         <Route index element={<VeterinarianOverview />} />
+        <Route path="medical-care" element={<VeterinarianMedicalCarePage />} />
         <Route path="profile" element={<ProfilePage />} />
       </Route>
 

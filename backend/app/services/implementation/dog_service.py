@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from sqlalchemy import text
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,6 +15,11 @@ class DogService:
         self.repository = repository
 
     async def create_dog(self, dog_data: DogCreate, current_user: User) -> Dog:
+        if hasattr(self.db, "execute"):
+            await self.db.execute(
+                text("SELECT pg_advisory_xact_lock(hashtext(:pin))"),
+                {"pin": dog_data.pin_code},
+            )
         # 1. Get the highest assigned dog number for this pin code
         max_number = await self.repository.get_max_count(dog_data.pin_code)
 

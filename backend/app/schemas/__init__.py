@@ -24,6 +24,7 @@ from .dog import (
     DogSummaryResponse,
     DogUpdate,
 )
+from .dog_creation import DogCreationCollarUpdate, DogCreationImageOut, DogCreationOut, DogCreationReview, DogCreationSubmit
 from .medical_assignment import (
     MedicalAssignmentCreate,
     MedicalAssignmentFilterParams,
@@ -113,6 +114,11 @@ __all__ = [
     "DogResponse",
     "DogSummaryResponse",
     "DogUpdate",
+    "DogCreationCollarUpdate",
+    "DogCreationImageOut",
+    "DogCreationOut",
+    "DogCreationReview",
+    "DogCreationSubmit",
     "ForgotPasswordRequest",
     "LoginResponse",
     "LoginUserResponse",

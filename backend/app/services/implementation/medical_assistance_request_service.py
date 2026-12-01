@@ -132,6 +132,7 @@ class MedicalAssistanceRequestService:
             veterinarian_id = veterinarian.id
         assignment = MedicalAssignment(
             medical_request_id=request.id,
+            request=request,
             dog_id=request.dog_id,
             work_assignment_id=request.work_assignment_id,
             clinic_id=clinic.id,

@@ -2,7 +2,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models import MedicalAssignment, Veterinarian, Volunteer
+from app.models import DogCreationRequest, MedicalAssignment, MedicalAssistanceRequest, Veterinarian, Volunteer
 
 
 class MedicalAssignmentRepository:
@@ -22,6 +22,7 @@ class MedicalAssignmentRepository:
             selectinload(MedicalAssignment.dog),
             selectinload(MedicalAssignment.clinic),
             selectinload(MedicalAssignment.updates),
+            selectinload(MedicalAssignment.request).selectinload(MedicalAssistanceRequest.dog_creation_request).selectinload(DogCreationRequest.images),
         )
         conditions = []
         for field in (
@@ -62,6 +63,7 @@ class MedicalAssignmentRepository:
                 selectinload(MedicalAssignment.dog),
                 selectinload(MedicalAssignment.clinic),
                 selectinload(MedicalAssignment.updates),
+                selectinload(MedicalAssignment.request).selectinload(MedicalAssistanceRequest.dog_creation_request).selectinload(DogCreationRequest.images),
             )
             .where(MedicalAssignment.id == assignment_id)
         )

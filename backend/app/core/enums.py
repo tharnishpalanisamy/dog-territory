@@ -25,6 +25,7 @@ class ReportStatus(str, enum.Enum):
 
 
 class AssignmentType(str, enum.Enum):
+    DOG_IDENTIFICATION = "dog_identification"
     REGISTRATION = "registration"
     RESCUE = "rescue"
     TRANSPORT = "transport"
@@ -33,6 +34,26 @@ class AssignmentType(str, enum.Enum):
     MEDICAL_CARE = "medical_care"
     FEEDING = "feeding"
     OTHER = "other"
+
+
+class DogCreationStatus(str, enum.Enum):
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    LINKED = "linked"
+
+
+class DogMedicalCondition(str, enum.Enum):
+    HEALTHY = "healthy"
+    SICK = "sick"
+    INJURED = "injured"
+    UNKNOWN = "unknown"
+
+
+class CollarStatus(str, enum.Enum):
+    PENDING = "pending"
+    PRINTED = "printed"
+    ATTACHED = "attached"
 
 
 class AssignmentPriority(str, enum.Enum):

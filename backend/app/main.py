@@ -25,7 +25,9 @@ origins = [
 
 api = FastAPI()
 Path("uploads/images").mkdir(parents=True, exist_ok=True)
+Path("uploads/dog_creation").mkdir(parents=True, exist_ok=True)
 api.mount("/uploads/images", StaticFiles(directory="uploads/images"), name="medical-images")
+api.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 api.state.limiter = limiter
 
 api.add_exception_handler(
