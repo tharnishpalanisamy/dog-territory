@@ -23,28 +23,30 @@ origins = [
 ]
 
 
-app = FastAPI()
+api = FastAPI()
 Path("uploads/images").mkdir(parents=True, exist_ok=True)
-app.mount("/uploads/images", StaticFiles(directory="uploads/images"), name="medical-images")
-app.state.limiter = limiter
+api.mount("/uploads/images", StaticFiles(directory="uploads/images"), name="medical-images")
+api.state.limiter = limiter
 
-app.add_exception_handler(
+api.add_exception_handler(
     RateLimitExceeded,
     _rate_limit_exceeded_handler,
 )
 
-# Register custom middleware first
-app.middleware("http")(log_requests)
+# CORS must wrap request logging and exception handling so error responses
+# also receive the appropriate Access-Control-Allow-Origin header.
+api.middleware("http")(log_requests)
+api.include_router(router_v1)
 
-# Register CORS after custom middleware
-app.add_middleware(
-    CORSMiddleware,
+register_exception_handlers(api)
+
+# Wrap the complete FastAPI application so even unhandled 500 responses get
+# CORS headers (Starlette's internal error middleware otherwise sits outside
+# middleware registered with add_middleware).
+app = CORSMiddleware(
+    app=api,
     allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-app.include_router(router_v1)
-
-register_exception_handlers(app)

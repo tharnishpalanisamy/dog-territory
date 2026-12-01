@@ -7,6 +7,7 @@ from app.dependencies import get_medical_assistance_request_service, require_rol
 from app.models import User
 from app.schemas import (
     MedicalAssignmentFromRequest,
+    MedicalAssistanceRequestCreate,
     MedicalAssistanceRequestResponse,
     MedicalAssistanceReview,
 )

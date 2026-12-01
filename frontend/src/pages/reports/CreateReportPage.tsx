@@ -715,6 +715,9 @@ export function UserReportsPage() {
   const [page, setPage] = useState(1);
   const [hasNextPage, setHasNextPage] = useState(false);
   const [assignedReportIds, setAssignedReportIds] = useState<number[]>([]);
+  const [reportTypeFilter, setReportTypeFilter] = useState<ReportType | "">("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [pincodeFilter, setPincodeFilter] = useState("");
   const pageSize = 12;
   useEffect(() => {
     let active = true;
@@ -722,7 +725,13 @@ export function UserReportsPage() {
     setLoadError(false);
     api
       .get<UserReport[]>(isAdmin ? "/reports/" : "/reports/me", {
-        params: isAdmin ? { limit: pageSize, offset: (page - 1) * pageSize } : { limit: 100 },
+        params: isAdmin ? {
+          limit: pageSize,
+          offset: (page - 1) * pageSize,
+          ...(reportTypeFilter ? { report_type: reportTypeFilter } : {}),
+          ...(statusFilter ? { status: statusFilter } : {}),
+          ...(pincodeFilter.length === 6 ? { pincode: pincodeFilter } : {}),
+        } : { limit: 100 },
       })
       .then(async ({ data }) => {
         if (!active) return;
@@ -746,7 +755,7 @@ export function UserReportsPage() {
       .catch(() => { if (active) setLoadError(true); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [isAdmin, page]);
+  }, [isAdmin, page, reportTypeFilter, statusFilter, pincodeFilter]);
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -770,6 +779,26 @@ export function UserReportsPage() {
           <ArrowRight size={16} />
         </Link>
       </header>
+      {isAdmin && (
+        <section aria-label="Filter community reports" className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
+          <label className="text-xs font-semibold text-slate-600">Report type
+            <select value={reportTypeFilter} onChange={(event) => { setReportTypeFilter(event.target.value as ReportType | ""); setPage(1); }} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal text-slate-800">
+              <option value="">All types</option>
+              {Object.entries(reportLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          <label className="text-xs font-semibold text-slate-600">Status
+            <select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal capitalize text-slate-800">
+              <option value="">All statuses</option><option value="pending">Pending</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option><option value="rejected">Rejected</option>
+            </select>
+          </label>
+          <label className="text-xs font-semibold text-slate-600">PIN code
+            <input inputMode="numeric" maxLength={6} value={pincodeFilter} onChange={(event) => { setPincodeFilter(event.target.value.replace(/\D/g, "").slice(0, 6)); setPage(1); }} placeholder="Exact 6 digit PIN" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-800 placeholder:text-slate-400" />
+          </label>
+          <button type="button" onClick={() => { setReportTypeFilter(""); setStatusFilter(""); setPincodeFilter(""); setPage(1); }} className="self-end rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">Clear filters</button>
+          {pincodeFilter.length > 0 && pincodeFilter.length !== 6 && <p className="text-xs text-slate-500 sm:col-span-2 lg:col-span-4">Enter all 6 digits to filter by PIN code.</p>}
+        </section>
+      )}
       {loading ? (
         <p className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
           Loading your reports…
@@ -784,9 +813,9 @@ export function UserReportsPage() {
       ) : reports.length === 0 ? (
         <section className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
           <PawPrint className="mx-auto text-indigo-500" />
-          <h2 className="mt-3 font-bold text-slate-900">No reports yet</h2>
+          <h2 className="mt-3 font-bold text-slate-900">{isAdmin ? "No matching reports" : "No reports yet"}</h2>
           <p className="mt-1 text-sm text-slate-500">
-            Your submitted reports will appear here.
+            {isAdmin ? "Try changing or clearing the filters." : "Your submitted reports will appear here."}
           </p>
           <Link
             to={`${reportsPath}/create`}

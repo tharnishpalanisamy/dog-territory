@@ -26,6 +26,9 @@ class ReportsRepository:
         if filters.report_type is not None:
             conditions.append(Report.report_type == filters.report_type)
 
+        if filters.status is not None:
+            conditions.append(Report.status == filters.status)
+
         if filters.pincode is not None:
             conditions.append(Report.pincode == filters.pincode)
 
