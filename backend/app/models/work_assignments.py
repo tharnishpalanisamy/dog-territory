@@ -8,6 +8,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -27,6 +28,7 @@ if TYPE_CHECKING:
 
 class WorkAssignment(Base):
     __tablename__ = "work_assignments"
+    __table_args__ = (UniqueConstraint("report_id", name="uq_work_assignments_report_id"),)
 
     id: Mapped[int] = mapped_column(
         Integer,

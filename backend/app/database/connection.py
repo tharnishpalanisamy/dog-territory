@@ -20,7 +20,7 @@ DATABASE_URL = URL.create(
 
 engine = create_async_engine(
     DATABASE_URL,
-    echo=True,
+    echo=setting.LOG_SQL,
     pool_pre_ping=True,
 )
 

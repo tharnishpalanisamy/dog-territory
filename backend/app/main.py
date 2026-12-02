@@ -9,6 +9,7 @@ from slowapi.errors import RateLimitExceeded
 
 from app.api.v1 import router_v1
 from app.core import limiter, setup_logging
+from app.core.config import setting
 from app.exception_handlers import register_exception_handlers
 from app.middleware import log_requests
 
@@ -17,17 +18,18 @@ logger = logging.getLogger(__name__)
 
 setup_logging()
 
-origins = [
-    "http://127.0.0.1:5173",
-    "http://localhost:5173",
-]
+origins = setting.CORS_ORIGINS
 
 
 api = FastAPI()
+@api.get("/health", tags=["health"])
+async def health_check():
+    return {"status": "ok"}
+
 Path("uploads/images").mkdir(parents=True, exist_ok=True)
 Path("uploads/dog_creation").mkdir(parents=True, exist_ok=True)
-api.mount("/uploads/images", StaticFiles(directory="uploads/images"), name="medical-images")
-api.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
+api.mount("/uploads/images", StaticFiles(directory="uploads/images"), name="images")
+api.mount("/uploads/dog_creation", StaticFiles(directory="uploads/dog_creation"), name="dog-creation-uploads")
 api.state.limiter = limiter
 
 api.add_exception_handler(
@@ -42,13 +44,11 @@ api.include_router(router_v1)
 
 register_exception_handlers(api)
 
-# Wrap the complete FastAPI application so even unhandled 500 responses get
-# CORS headers (Starlette's internal error middleware otherwise sits outside
-# middleware registered with add_middleware).
-app = CORSMiddleware(
-    app=api,
+api.add_middleware(
+    CORSMiddleware,
     allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"],
+    allow_headers=["*"]
 )
+app = api

@@ -1,5 +1,7 @@
 import hashlib
 import secrets
+import smtplib
+from email.message import EmailMessage
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -68,12 +70,23 @@ class PasswordResetService:
                 + timedelta(minutes=self.OTP_EXPIRE_MINUTES),
             )
 
+            from app.core.config import setting
+            if not setting.SMTP_HOST or not setting.SMTP_FROM_EMAIL:
+                raise RuntimeError("Password reset is unavailable because SMTP is not configured")
+            message = EmailMessage()
+            message["Subject"] = "Dog Territory password reset code"
+            message["From"] = setting.SMTP_FROM_EMAIL
+            message["To"] = user.email
+            message.set_content(f"Your password reset code is {otp}. It expires in {self.OTP_EXPIRE_MINUTES} minutes.")
+            with smtplib.SMTP(setting.SMTP_HOST, setting.SMTP_PORT, timeout=10) as smtp:
+                if setting.SMTP_STARTTLS:
+                    smtp.starttls()
+                if setting.SMTP_USERNAME:
+                    smtp.login(setting.SMTP_USERNAME, setting.SMTP_PASSWORD or "")
+                smtp.send_message(message)
+
             await self.password_reset_repository.create(password_reset)
-
             await self.db.commit()
-
-            # TODO: Enqueue email delivery using Celery later.
-            # Never return the OTP in the API response.
 
             return MessageResponse(
                 message="If an account exists with this email, "
@@ -208,7 +221,8 @@ class PasswordResetService:
             # Make the reset request unusable.
             await self.password_reset_repository.mark_consumed(reset_record.id)
 
-            # TODO: Revoke all existing refresh tokens for this user.
+            from app.repositories.implementation import RefreshTokenRepository
+            await RefreshTokenRepository(self.db).revoke_all(user.id, now)
 
             await self.db.commit()
 

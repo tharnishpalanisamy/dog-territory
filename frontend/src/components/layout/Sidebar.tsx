@@ -70,6 +70,7 @@ const navigation: Record<UserRole, NavItem[]> = {
     { label: "Overview", path: "/user", icon: LayoutDashboard },
     { label: "Explore Dogs", path: "/user/dogs", icon: Dog },
     { label: "My Reports", path: "/user/reports", icon: FileText },
+    { label: "Medical Assistance", path: "/user/medical-assistance", icon: HeartPulse },
     { label: "Volunteers", path: "/user/volunteers", icon: Users },
     { label: "Veterinarians", path: "/user/veterinarians", icon: Stethoscope },
     { label: "Clinics", path: "/user/clinics", icon: Building2 },

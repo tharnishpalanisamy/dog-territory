@@ -30,12 +30,18 @@ class VeterinaryRecordService:
         assignment = await self.db.get(MedicalAssignment, data.medical_assignment_id) if data.medical_assignment_id else None
         provisional_id = None
         dog_id = data.dog_id
+        if not data.medical_assignment_id:
+            from app.exceptions import NotAuthorizedException
+            raise NotAuthorizedException("A medical assignment assigned to you is required")
         if data.medical_assignment_id:
             if assignment is None:
                 raise AssignmentNotFoundException(f"Medical assignment {data.medical_assignment_id} not found")
             if assignment.veterinarian_id != veterinarian.id or assignment.status != MedicalAssignmentStatus.IN_PROGRESS:
                 from app.exceptions import NotAuthorizedException
                 raise NotAuthorizedException("An in progress assignment assigned to you is required")
+            if assignment.clinic_id != veterinarian.clinic_id:
+                from app.exceptions import NotAuthorizedException
+                raise NotAuthorizedException("The assignment is outside your clinic")
             medical_request = await self.db.get(MedicalAssistanceRequest, assignment.medical_request_id) if assignment.medical_request_id else None
             case_dog_id = assignment.dog_id or (medical_request.dog_id if medical_request else None)
             if case_dog_id is not None and data.dog_id not in (None, case_dog_id):
@@ -105,7 +111,7 @@ class VeterinaryRecordService:
         if clinic_ids and record.medical_assignment_id:
             assignment = await self.db.get(MedicalAssignment, record.medical_assignment_id)
             linked = assignment is not None and assignment.clinic_id in clinic_ids
-        if user.role == UserRole.ADMIN or record.veterinarian_id == user.id or linked:
+        if user.role == UserRole.ADMIN or (record.veterinarian_id == user.id and (not clinic_ids or linked)) or linked:
             return record
         from app.exceptions import NotAuthorizedException
         raise NotAuthorizedException("You are not authorized to view this veterinary record")
@@ -121,7 +127,12 @@ class VeterinaryRecordService:
                 from fastapi import HTTPException
                 raise HTTPException(422, "Scope must be personal or clinic")
             filters = filters.model_copy(update={"veterinarian_id": user.id if scope == "personal" else None})
-            clinic_ids = await self._clinic_ids(veterinarian) if scope == "clinic" else None
+            if scope == "personal":
+                clinic_ids = None
+            else:
+                clinic_ids = await self._clinic_ids(veterinarian)
+                if not clinic_ids:
+                    clinic_ids = []
         else:
             clinic_ids = None
         rows = await self.repository.list(filters, limit, offset, clinic_ids)
@@ -141,8 +152,12 @@ class VeterinaryRecordService:
         return {"my_records": total, "my_patients": patients, "records_this_month": month, "clinic_records": clinic_count}
 
     async def get_dog_options(self, user, search=None):
-        await self._approved_veterinarian(user)
-        query = select(Dog).options(selectinload(Dog.images)).order_by(Dog.dog_code).limit(50)
+        veterinarian = await self._approved_veterinarian(user)
+        query = select(Dog).join(MedicalAssignment, MedicalAssignment.dog_id == Dog.id).where(
+            MedicalAssignment.clinic_id == veterinarian.clinic_id,
+            MedicalAssignment.veterinarian_id == veterinarian.id,
+            MedicalAssignment.status == MedicalAssignmentStatus.IN_PROGRESS,
+        ).distinct().options(selectinload(Dog.images)).order_by(Dog.dog_code).limit(50)
         if search:
             pattern = f"%{search}%"
             query = query.where(or_(Dog.dog_code.ilike(pattern), Dog.area_name.ilike(pattern)))
@@ -151,9 +166,12 @@ class VeterinaryRecordService:
 
     async def get_assignment_options(self, user):
         veterinarian = await self._approved_veterinarian(user)
-        rows = (await self.db.scalars(select(MedicalAssignment).where(MedicalAssignment.veterinarian_id == veterinarian.id, MedicalAssignment.status == MedicalAssignmentStatus.IN_PROGRESS).order_by(MedicalAssignment.id.desc()))).all()
+        rows = (await self.db.scalars(select(MedicalAssignment).where(MedicalAssignment.veterinarian_id == veterinarian.id, MedicalAssignment.clinic_id == veterinarian.clinic_id, MedicalAssignment.status == MedicalAssignmentStatus.IN_PROGRESS).order_by(MedicalAssignment.id.desc()))).all()
         return [{"id": row.id, "title": row.title, "dog_id": row.dog_id} for row in rows]
 
     async def dog_history(self, dog_id, limit, offset, user):
         from app.schemas import VeterinaryRecordFilterParams
-        return await self.list_records(VeterinaryRecordFilterParams(dog_id=dog_id), limit, offset, user)
+        filters = VeterinaryRecordFilterParams(dog_id=dog_id)
+        if user.role == UserRole.VETERINARIAN:
+            filters = filters.model_copy(update={"scope": "clinic"})
+        return await self.list_records(filters, limit, offset, user)

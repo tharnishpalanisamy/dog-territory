@@ -96,10 +96,10 @@ async def update_collar(request_id: int, payload: DogCreationCollarUpdate, user:
     return await service(db).set_collar(request_id, user.id, payload.status, payload.failure_reason, admin)
 
 
-admin_router = APIRouter(prefix="/admin/dog-creation-requests", tags=["Admin Dog Creation"], dependencies=[Depends(require_roles(UserRole.ADMIN))])
+admin_router = APIRouter(prefix="/admin/dog-creation-requests", tags=["Admin Dog Creation"])
 
 
-@admin_router.get("/statistics")
+@admin_router.get("/statistics", dependencies=[Depends(require_roles(UserRole.ADMIN))])
 async def statistics(db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(func.count().label("total"), func.count().filter(DogCreationRequest.status == "pending").label("pending_review"),
         func.count().filter((DogCreationRequest.status == "pending") & (DogCreationRequest.dog_code.is_(None))).label("awaiting_code"),
@@ -112,7 +112,7 @@ async def statistics(db: AsyncSession = Depends(get_db)):
     return summary
 
 
-@admin_router.get("")
+@admin_router.get("", dependencies=[Depends(require_roles(UserRole.ADMIN))])
 async def admin_list(db: AsyncSession = Depends(get_db), limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0), status: str | None = None, pincode: str | None = None, area: str | None = None, search: str | None = Query(None, max_length=100), collar_status: str | None = None, source: str | None = Query(None, pattern="^(independent|assignment)$"), date_from: datetime | None = None, date_to: datetime | None = None):
     items, total = await DogCreationRepository(db).list(user_id=None, status=status, pincode=pincode, area=area, limit=limit, offset=offset, search=search, collar_status=collar_status, source=source, date_from=date_from, date_to=date_to)
     return {"items": [DogCreationOut.model_validate(x) for x in items], "total": total, "limit": limit, "offset": offset}
@@ -131,3 +131,7 @@ async def review(request_id: int, payload: DogCreationReview, action: str = Quer
 @admin_router.patch("/{request_id}/collar", response_model=DogCreationOut)
 async def admin_collar(request_id: int, payload: DogCreationCollarUpdate, admin: User = Depends(require_roles(UserRole.ADMIN)), db: AsyncSession = Depends(get_db)):
     return await service(db).set_collar(request_id, admin.id, payload.status, payload.failure_reason, True)
+
+
+for route in admin_router.routes:
+    route.dependencies = [*route.dependencies, Depends(require_roles(UserRole.ADMIN))]

@@ -16,7 +16,8 @@ class DashboardService:
     async def get_user_statistics(self, user: User) -> dict[str, int]:
         return await self.repository.get_user_statistics(user)
 
-    async def get_volunteer_statistics(self, user: User) -> dict: ...
+    async def get_volunteer_statistics(self, user: User) -> dict:
+        return await self.repository.get_volunteer_statistics(user)
 
     async def get_veterinarian_statistics(self, user: User) -> dict: ...
 

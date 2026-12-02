@@ -44,7 +44,18 @@ class DashboardRepository:
         result = await self.db.execute(query)
         return result.mappings().one()
 
-    async def get_volunteer_statistics(self, user: User): ...
+    async def get_volunteer_statistics(self, user: User):
+        volunteer = await self.db.scalar(select(Volunteer).where(Volunteer.user_id == user.id))
+        if volunteer is None:
+            return {"my_assignments": 0, "available_tasks": 0, "in_progress": 0, "completed": 0}
+        in_scope = Report.pincode.in_(list(dict.fromkeys([*(volunteer.service_pincodes or []), volunteer.pincode])))
+        mine = select(func.count(WorkAssignment.id)).where(WorkAssignment.assigned_to == user.id)
+        return {
+            "my_assignments": await self.db.scalar(mine) or 0,
+            "available_tasks": await self.db.scalar(select(func.count(WorkAssignment.id)).join(Report).where(WorkAssignment.status == AssignmentStatus.OPEN, WorkAssignment.assigned_to.is_(None), in_scope)) or 0,
+            "in_progress": await self.db.scalar(mine.where(WorkAssignment.status.in_([AssignmentStatus.ACCEPTED, AssignmentStatus.IN_PROGRESS]))) or 0,
+            "completed": await self.db.scalar(mine.where(WorkAssignment.status == AssignmentStatus.COMPLETED)) or 0,
+        }
 
     async def get_veterinarian_statistics(self, user: User): ...
 

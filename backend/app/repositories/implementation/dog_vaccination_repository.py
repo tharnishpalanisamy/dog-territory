@@ -31,7 +31,7 @@ class DogVaccinationRepository:
         query = select(DogVaccination).join(Dog, DogVaccination.dog_id == Dog.id).options(selectinload(DogVaccination.dog).selectinload(Dog.images), selectinload(DogVaccination.veterinarian))
         conditions = []
         if clinic_ids is not None:
-            conditions.append(Dog.id.in_(select(MedicalAssignment.dog_id).where(MedicalAssignment.clinic_id.in_(clinic_ids), MedicalAssignment.dog_id.is_not(None))))
+            conditions.append(DogVaccination.origin_assignment_id.in_(select(MedicalAssignment.id).where(MedicalAssignment.clinic_id.in_(clinic_ids), MedicalAssignment.veterinarian_id == filters.veterinarian_id if filters.veterinarian_id is not None else True)))
         for field in ("dog_id",):
             value = getattr(filters, field, None)
             if value is not None:
@@ -57,7 +57,7 @@ class DogVaccinationRepository:
         query = select(func.count(func.distinct(DogVaccination.id))).join(Dog, DogVaccination.dog_id == Dog.id)
         conditions = []
         if clinic_ids is not None:
-            conditions.append(Dog.id.in_(select(MedicalAssignment.dog_id).where(MedicalAssignment.clinic_id.in_(clinic_ids), MedicalAssignment.dog_id.is_not(None))))
+            conditions.append(DogVaccination.origin_assignment_id.in_(select(MedicalAssignment.id).where(MedicalAssignment.clinic_id.in_(clinic_ids), MedicalAssignment.veterinarian_id == filters.veterinarian_id if filters.veterinarian_id is not None else True)))
         if filters.dog_id is not None: conditions.append(DogVaccination.dog_id == filters.dog_id)
         if filters.veterinarian_id is not None: conditions.append(DogVaccination.veterinarian_id == filters.veterinarian_id)
         if filters.vaccine_name: conditions.append(DogVaccination.vaccine_name.ilike(f"%{filters.vaccine_name}%"))

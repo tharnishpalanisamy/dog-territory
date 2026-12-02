@@ -14,6 +14,10 @@ from app.schemas import (
     UserLogin,
     UserRefreshTokenResponse,
     UserResponse,
+    VerifyResetOTPRequest,
+    VerifyResetOTPResponse,
+    ResetPasswordRequest,
+    MessageResponse,
 )
 from app.services.protocol import AuthServiceProtocol, PasswordResetServiceProtocol
 from app.utilities import clear_refresh_cookie, set_refresh_cookie
@@ -90,23 +94,33 @@ async def forgot_password(
 
 
 @router.post("/verify-reset-otp")
+@limiter.limit("5/minute")
 async def verify_reset_otp(
-    reset_otp_request,
+    request: Request,
+    reset_otp_request: VerifyResetOTPRequest,
     service: Annotated[
         PasswordResetServiceProtocol, Depends(get_password_reset_service)
     ],
 ):
-    return 1
+    try:
+        return await service.verify_reset_otp(reset_otp_request)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
 
 
 @router.post("/reset-password")
+@limiter.limit("5/minute")
 async def reset_password(
-    reset_password_request,
+    request: Request,
+    reset_password_request: ResetPasswordRequest,
     service: Annotated[
         PasswordResetServiceProtocol, Depends(get_password_reset_service)
     ],
 ):
-    return 1
+    try:
+        return await service.reset_password(reset_password_request)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)

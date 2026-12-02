@@ -30,9 +30,18 @@ class DogVaccinationService:
         if await self.db.get(Dog, data.dog_id) is None:
             raise HTTPException(404, "Registered dog not found")
         if user.role == UserRole.VETERINARIAN:
-            clinic_ids = await self._clinic_ids(await self._authorize(user))
-            assignments = await self.db.scalars(select(MedicalAssignment).where(MedicalAssignment.dog_id == data.dog_id, MedicalAssignment.veterinarian_id == (await self.db.scalar(select(Veterinarian.id).where(Veterinarian.user_id == user.id)))))
-            if not assignments.first():
+            veterinarian = await self._authorize(user)
+            clinic_ids = await self._clinic_ids(veterinarian)
+            if not clinic_ids:
+                raise HTTPException(403, "An active clinic association is required")
+            assignments = await self.db.scalars(select(MedicalAssignment).where(
+                MedicalAssignment.dog_id == data.dog_id,
+                MedicalAssignment.veterinarian_id == veterinarian.id,
+                MedicalAssignment.clinic_id.in_(clinic_ids),
+                MedicalAssignment.status.in_(["claimed", "in_progress"]),
+            ))
+            assignment = assignments.first()
+            if not assignment:
                 raise HTTPException(403, "Dog must have a medical assignment assigned to you")
         await self.db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": data.dog_id})
         vet_user_id = user.id
@@ -40,7 +49,7 @@ class DogVaccinationService:
         if duplicate:
             return duplicate
         try:
-            row = DogVaccination(**data.model_dump(), veterinarian_id=vet_user_id)
+            row = DogVaccination(**data.model_dump(), veterinarian_id=vet_user_id, origin_assignment_id=assignment.id if user.role == UserRole.VETERINARIAN else None)
             await self.repository.create(row)
             dog = await self.db.get(Dog, data.dog_id)
             dog.vaccination_status = DogVaccinationStatus.VACCINATED
@@ -58,8 +67,11 @@ class DogVaccinationService:
         if user.role == UserRole.VETERINARIAN:
             if scope not in ("personal", "clinic"):
                 raise HTTPException(422, "Scope must be personal or clinic")
+            vet = await self._authorize(user)
             filters = filters.model_copy(update={"veterinarian_id": user.id if scope == "personal" else None})
-            clinic_ids = await self._clinic_ids(await self._authorize(user)) if scope == "clinic" else None
+            clinic_ids = await self._clinic_ids(vet)
+            if not clinic_ids:
+                return await self.repository.list(filters, limit, offset, [])
         else:
             clinic_ids = None
         return await self.repository.list(filters, limit, offset, clinic_ids)
@@ -69,11 +81,15 @@ class DogVaccinationService:
         row = await self.repository.get(vaccination_id)
         if row is None:
             raise HTTPException(404, "Vaccination not found")
-        if user.role == UserRole.VETERINARIAN and row.veterinarian_id != user.id:
+        if user.role == UserRole.VETERINARIAN:
             vet = await self._authorize(user)
             clinic_ids = await self._clinic_ids(vet)
-            clinic_dog_id = await self.db.scalar(select(MedicalAssignment.dog_id).where(MedicalAssignment.dog_id == row.dog_id, MedicalAssignment.clinic_id.in_(clinic_ids)).limit(1)) if clinic_ids else None
-            if clinic_dog_id is None:
+            authorized = await self.db.scalar(select(MedicalAssignment.id).where(
+                MedicalAssignment.dog_id == row.dog_id,
+                MedicalAssignment.clinic_id.in_(clinic_ids),
+                MedicalAssignment.veterinarian_id == vet.id,
+            ).limit(1)) if clinic_ids else None
+            if row.veterinarian_id != user.id and authorized is None:
                 raise HTTPException(404, "Vaccination not found")
         return row
 
@@ -130,7 +146,7 @@ class DogVaccinationService:
         mine = await self.db.scalar(select(func.count(DogVaccination.id)).where(DogVaccination.veterinarian_id == user.id)) or 0
         month = await self.db.scalar(select(func.count(DogVaccination.id)).where(DogVaccination.veterinarian_id == user.id, DogVaccination.administered_at >= now.replace(day=1, hour=0, minute=0, second=0, microsecond=0))) or 0
         clinic_ids = await self._clinic_ids(vet)
-        clinic_scope = select(DogVaccination.id).where(DogVaccination.dog_id.in_(select(MedicalAssignment.dog_id).where(MedicalAssignment.clinic_id.in_(clinic_ids), MedicalAssignment.dog_id.is_not(None)))) if clinic_ids else None
+        clinic_scope = select(DogVaccination.id).where(DogVaccination.dog_id.in_(select(MedicalAssignment.dog_id).where(MedicalAssignment.clinic_id.in_(clinic_ids), MedicalAssignment.veterinarian_id == vet.id, MedicalAssignment.dog_id.is_not(None)))) if clinic_ids else None
         upcoming = overdue = 0
         if clinic_scope is not None:
             upcoming = await self.db.scalar(select(func.count(func.distinct(DogVaccination.id))).where(DogVaccination.id.in_(clinic_scope), DogVaccination.next_due_date >= now)) or 0

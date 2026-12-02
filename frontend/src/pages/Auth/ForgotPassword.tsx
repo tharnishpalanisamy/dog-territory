@@ -8,6 +8,9 @@ import axios from "axios";
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
+  const [resetToken, setResetToken] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [resetComplete, setResetComplete] = useState(false);
 
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -63,8 +66,8 @@ export default function ForgotPassword() {
         otp,
       });
 
-      // TODO: Handle reset token and navigate to reset password page.
-      console.log("OTP verified:", response.data);
+      setResetToken(response.data.reset_token);
+      setSuccessMessage("Code verified. Choose a new password.");
     } catch (error) {
       const message = axios.isAxiosError(error)
         ? typeof error.response?.data?.detail === "string"
@@ -159,6 +162,10 @@ export default function ForgotPassword() {
               </Link>
             </div>
           </>
+        ) : resetComplete ? (
+          <div className="py-6"><h1 className="text-3xl font-extrabold text-slate-900">Password updated</h1><p className="mt-3 text-slate-600">You can now sign in with your new password.</p><Link className="mt-6 inline-flex rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white" to="/signin">Back to sign in</Link></div>
+        ) : resetToken ? (
+          <div className="py-4"><h1 className="text-3xl font-extrabold text-slate-900">Choose a new password</h1><form className="mt-6 space-y-5" onSubmit={async (event) => { event.preventDefault(); setLoading(true); setErrorMessage(""); try { await api.post("/auth/reset-password", { reset_token: resetToken, new_password: newPassword }); setResetComplete(true); } catch (error) { setErrorMessage(axios.isAxiosError(error) ? String(error.response?.data?.detail || "Unable to reset password.") : "Unable to reset password."); } finally { setLoading(false); } }}><label className="grid gap-2 text-sm font-semibold">New password<input type="password" minLength={8} maxLength={128} required autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} className="h-12 rounded-lg border px-4"/></label>{errorMessage && <p role="alert" className="text-sm text-red-600">{errorMessage}</p>}<button disabled={loading} className="w-full rounded-xl bg-indigo-600 py-3 font-semibold text-white disabled:opacity-50">{loading ? "Updating..." : "Update password"}</button></form></div>
         ) : (
           /* OTP Verification Screen */
           <div className="py-4">

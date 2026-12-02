@@ -35,7 +35,7 @@ class PasswordResetRepository:
 
         result = await self.db.execute(query)
 
-        return result.scalar_one()
+        return result.scalar_one_or_none()
 
     async def increment_attempts(self, reset_record_id) -> None:
         query = (

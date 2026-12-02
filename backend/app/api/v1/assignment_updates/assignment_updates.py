@@ -103,14 +103,9 @@ async def updates_assignment(
 ):
     if user.role == UserRole.VOLUNTEER:
         assignment = await assignment_service.get_assignment_by_id(data.assignment_id)
-        if (
-            assignment.assigned_to != user.id
-            and not await assignment_service.volunteer_can_view_available_assignment(
-                assignment, user
-            )
-        ):
+        if assignment.assigned_to != user.id:
             raise NotAuthorizedException(
-                "You are not authorized to add updates to this assignment"
+                "Claim the assignment before adding an update"
             )
     return await service.create_update(data, user)
 

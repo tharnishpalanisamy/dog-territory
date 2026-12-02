@@ -19,7 +19,7 @@ from app.schemas import (
     VeterinarianUpdate,
 )
 
-LICENSE_DIR = Path("uploads/licenses")
+LICENSE_DIR = Path("private_uploads/licenses")
 LICENSE_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".webp"}
 MAX_LICENSE_SIZE = 10 * 1024 * 1024
 
@@ -53,6 +53,16 @@ class VeterinarianService:
                 status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
                 detail="License document must be 10 MB or smaller",
             )
+        if not content:
+            raise HTTPException(status_code=400, detail="License document is empty")
+        if extension == ".pdf" and not content.startswith(b"%PDF-"):
+            raise HTTPException(status_code=400, detail="License document is not a valid PDF")
+        if extension in {".jpg", ".jpeg"} and not content.startswith(b"\xff\xd8\xff"):
+            raise HTTPException(status_code=400, detail="License image content is invalid")
+        if extension == ".png" and not content.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise HTTPException(status_code=400, detail="License image content is invalid")
+        if extension == ".webp" and not (len(content) >= 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP"):
+            raise HTTPException(status_code=400, detail="License image content is invalid")
         LICENSE_DIR.mkdir(parents=True, exist_ok=True)
         path = LICENSE_DIR / f"{uuid4()}{extension}"
         path.write_bytes(content)
@@ -258,6 +268,10 @@ class VeterinarianService:
                         detail="User for veterinarian application not found",
                     )
                 user.role = UserRole.VETERINARIAN
+            elif data.approval_status == VeterinarianApprovalStatus.REJECTED:
+                user = await self.user_repository.get_by_id(veterinarian.user_id)
+                if user is not None and user.role == UserRole.VETERINARIAN:
+                    user.role = UserRole.USER
             await self.db.commit()
             return veterinarian
         except Exception:

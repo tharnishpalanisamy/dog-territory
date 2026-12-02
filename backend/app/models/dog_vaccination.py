@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, func, Index
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 
 class DogVaccination(Base):
     __tablename__ = "dog_vaccinations"
+    __table_args__ = (Index("ix_dog_vaccinations_origin_assignment", "origin_assignment_id"),)
 
     id: Mapped[int] = mapped_column(
         Integer,
@@ -34,6 +35,10 @@ class DogVaccination(Base):
 
     legacy_veterinary_record_id: Mapped[int | None] = mapped_column(
         ForeignKey("veterinary_records.id", ondelete="SET NULL"), nullable=True, unique=True
+    )
+
+    origin_assignment_id: Mapped[int | None] = mapped_column(
+        ForeignKey("medical_assignments.id", ondelete="SET NULL"), nullable=True
     )
 
     vaccine_name: Mapped[str] = mapped_column(

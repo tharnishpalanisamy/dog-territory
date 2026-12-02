@@ -71,13 +71,19 @@ class WorkAssignmentService:
                 f"Report with id {assignment_data.report_id} not found"
             )
 
+        if hasattr(self.repository, "get_for_report") and await self.repository.get_for_report(assignment_data.report_id):
+            raise AssignmentAlreadyClaimedException("A work assignment already exists for this report")
+
         assignment_values = assignment_data.model_dump()
         assignment = WorkAssignment(**assignment_values)
 
-        result = await self.repository.create(assignment)
-        await self.db.commit()
-
-        return result
+        try:
+            result = await self.repository.create(assignment)
+            await self.db.commit()
+            return result
+        except Exception:
+            await self.db.rollback()
+            raise
 
     async def get_all_assignments(
         self, filters, limit: int, offset: int
@@ -187,10 +193,19 @@ class WorkAssignmentService:
             self._get_volunteer_service_pincodes(volunteer)
         ):
             raise VolunteerServiceNotAvailable("Volunteer does not serve that location")
-        result = await self.repository.claim_assignment(assignment, user.id)
-        await self.db.commit()
-
-        return result
+        try:
+            atomic_claim = getattr(self.repository, "claim_assignment_atomic", None)
+            if atomic_claim is not None:
+                result = await atomic_claim(assignment_id, user.id)
+            else:
+                result = await self.repository.claim_assignment(assignment, user.id)
+            if result is None:
+                raise AssignmentAlreadyClaimedException("Work has already been claimed")
+            await self.db.commit()
+            return result
+        except Exception:
+            await self.db.rollback()
+            raise
 
     async def update_status(self, assignment_id, data, user) -> WorkAssignment:
         if user.role == UserRole.VOLUNTEER:
@@ -307,4 +322,4 @@ class WorkAssignmentService:
 
     @staticmethod
     def _get_volunteer_service_pincodes(volunteer) -> list[str]:
-        return list(dict.fromkeys([*(volunteer.service_pincodes or []), volunteer.pincode]))
+        return list(dict.fromkeys([*(volunteer.service_pincodes or []), *([volunteer.pincode] if getattr(volunteer, "pincode", None) else [])]))

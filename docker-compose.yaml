@@ -1,72 +1,73 @@
 services:
   database:
-    image: postgres:18 
-    container_name: dog-database 
-    restart: unless-stopped 
-
+    image: postgres:18
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres 
-      POSTGRES_PASSWORD: ${DB_PASSWORD} 
-      POSTGRES_DB: dog_territory 
-    
-    ports:
-     - "5433:5432" 
-    
-    volumes :
-     - dog_postgres_data:/var/lib/postgresql 
-    
-    healthcheck:
-      test: ['CMD-SHELL' , 'pg_isready -U postgres -d dog_territory'] 
-      interval: 5s 
-      timeout: 5s 
-      retries: 5
-
-  backend :
-    build:
-        context: ./backend
-        dockerfile: Dockerfile
-    image: tharnishpalanisamy/dog-territory-backend:1.0 
-    container_name: dog-backend
-    restart: unless-stopped 
-    
-
-
-
-    env_file: 
-      - ./backend/.env 
-    
-    environment:
-      DB_HOST: database 
-      DB_PORT: 5432 
-    
-    ports:
-      - "8000:8000" 
-    
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME:-dog_territory}
     volumes:
-      - dog_uploads:/app/uploads 
+      - dog_postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [dog-internal]
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      DB_HOST: database
+      DB_PORT: 5432
+      CORS_ORIGINS: '["http://localhost:5173","http://127.0.0.1:5173"]'
+    expose:
+      - "8000"
+    volumes:
+      - dog_uploads:/app/uploads
+      - dog_private_uploads:/app/private_uploads
       - dog_logs:/app/logs
     depends_on:
-      database: 
-       condition: service_healthy
-    
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks: [dog-internal]
+
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    image: tharnishpalanisamy/dog-territory-frontend:1.3 
-    container_name: dog-frontend 
-    restart: unless-stopped 
-
+    restart: unless-stopped
     environment:
-      API_URL: ""
-    
+      API_URL: "http://localhost:8000/api/v1"
     ports:
-      - "5173:80" 
-    
+      - "5173:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks: [dog-internal]
 
 volumes:
   dog_postgres_data:
   dog_uploads:
+  dog_private_uploads:
   dog_logs:
+
+networks:
+  dog-internal:
+    driver: bridge

@@ -28,9 +28,20 @@ class Settings(BaseSettings):
     # The refresh cookie must be sent to auth routes throughout the API.
     REFRESH_COOKIE_PATH: str = "/api/v1"
 
-    COOKIE_SECURE: bool = False
+    COOKIE_SECURE: bool = True
 
     COOKIE_SAMESITE: str = "lax"
+
+    CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    SMTP_HOST: str | None = None
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str | None = None
+    SMTP_PASSWORD: str | None = None
+    SMTP_FROM_EMAIL: str | None = None
+    SMTP_STARTTLS: bool = True
+    PASSWORD_RESET_DEBUG_TOKEN: bool = False
+    LOG_SQL: bool = False
+    ENABLE_STARTUP_MIGRATIONS: bool = True
 
     def __init__(self) -> None:
         super().__init__()

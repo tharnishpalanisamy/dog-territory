@@ -10,6 +10,7 @@ from app.utilities import delete_image, save_image
 from app.core import MedicalRequestStatus, MedicalSeverity, UserRole
 from app.dependencies import get_medical_assistance_request_service, require_roles
 from app.models import User
+from app.models import Dog
 from app.schemas import (
     MedicalAssignmentFromRequest,
     MedicalAssistanceRequestCreate,
@@ -23,6 +24,47 @@ router = APIRouter(prefix="/medical-assistance-requests", tags=["Medical Assista
 
 def response(request):
     return MedicalAssistanceRequestResponse.from_request(request)
+
+
+@router.post("/", status_code=status.HTTP_201_CREATED, response_model=MedicalAssistanceRequestResponse)
+async def create_user_request(
+    data: MedicalAssistanceRequestCreate,
+    user: Annotated[User, Depends(require_roles(UserRole.USER))],
+    db: Annotated[AsyncSession, Depends(get_db)],
+):
+    if data.dog_id is None:
+        raise HTTPException(422, "Select a registered dog")
+    dog = await db.get(Dog, data.dog_id)
+    if dog is None:
+        raise HTTPException(404, "Registered dog not found")
+    request = MedicalAssistanceRequest(
+        dog_id=dog.id, requested_by=user.id, issue_type=data.issue_type,
+        severity=data.severity, description=data.description,
+        additional_notes=data.additional_notes, image_references=[],
+    )
+    db.add(request)
+    try:
+        await db.commit()
+    except Exception:
+        await db.rollback()
+        raise
+    from app.repositories.implementation.medical_assistance_request_repository import MedicalAssistanceRequestRepository
+    return response(await MedicalAssistanceRequestRepository(db).get_by_id(request.id))
+
+
+@router.get("/mine", response_model=list[MedicalAssistanceRequestResponse])
+async def my_user_requests(
+    user: Annotated[User, Depends(require_roles(UserRole.USER))],
+    db: Annotated[AsyncSession, Depends(get_db)],
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+):
+    rows = await db.scalars(select(MedicalAssistanceRequest).where(
+        MedicalAssistanceRequest.requested_by == user.id,
+        MedicalAssistanceRequest.work_assignment_id.is_(None),
+        MedicalAssistanceRequest.dog_creation_request_id.is_(None),
+    ).order_by(MedicalAssistanceRequest.created_at.desc()).limit(limit).offset(offset))
+    return [response(row) for row in rows.all()]
 
 
 @router.post("/dog-creation/{dog_request_id}", status_code=status.HTTP_201_CREATED, response_model=MedicalAssistanceRequestResponse)
@@ -87,9 +129,14 @@ async def list_requests(status_filter: MedicalRequestStatus | None = Query(alias
 
 @router.get("/{request_id:int}", response_model=MedicalAssistanceRequestResponse)
 async def get_request(request_id: int,
-    user: Annotated[User, Depends(require_roles(UserRole.ADMIN))],
+    user: Annotated[User, Depends(require_roles(UserRole.ADMIN, UserRole.USER))],
     service: Annotated[MedicalAssistanceRequestService, Depends(get_medical_assistance_request_service)]):
-    return response(await service.get_admin(request_id, user))
+    if user.role == UserRole.ADMIN:
+        return response(await service.get_admin(request_id, user))
+    request = await service.repository.get_by_id(request_id)
+    if request is None or request.requested_by != user.id or request.work_assignment_id is not None or request.dog_creation_request_id is not None:
+        raise HTTPException(404, "Medical assistance request not found")
+    return response(request)
 
 
 @router.patch("/{request_id}/approve", response_model=MedicalAssistanceRequestResponse)

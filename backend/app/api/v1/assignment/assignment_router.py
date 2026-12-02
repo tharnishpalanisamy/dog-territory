@@ -168,17 +168,9 @@ async def get_assignment_updates(
         WorkAssignmentServiceProtocol, Depends(get_work_assignment_service)
     ],
 ):
-    if user.role == UserRole.VOLUNTEER:
-        assignment = await assignment_service.get_assignment_by_id(assignment_id)
-        if (
-            assignment.assigned_to != user.id
-            and not await assignment_service.volunteer_can_view_available_assignment(
-                assignment, user
-            )
-        ):
-            raise NotAuthorizedException(
-                "You are not authorized to view updates for this assignment"
-            )
+    assignment = await assignment_service.get_assignment_by_id(assignment_id)
+    if user.role == UserRole.VOLUNTEER and assignment.assigned_to != user.id:
+        raise NotAuthorizedException("Only the assigned volunteer can view these updates")
     return await service.get_updates_by_assignment_id(assignment_id)
 
 
@@ -197,14 +189,9 @@ async def updates_assignment(
 ):
     if user.role == UserRole.VOLUNTEER:
         assignment = await assignment_service.get_assignment_by_id(data.assignment_id)
-        if (
-            assignment.assigned_to != user.id
-            and not await assignment_service.volunteer_can_view_available_assignment(
-                assignment, user
-            )
-        ):
+        if assignment.assigned_to != user.id:
             raise NotAuthorizedException(
-                "You are not authorized to add updates to this assignment"
+                "Claim the assignment before adding an update"
             )
     return await service.create_update(data, user)
 

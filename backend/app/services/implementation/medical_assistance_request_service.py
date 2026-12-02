@@ -54,7 +54,7 @@ class MedicalAssistanceRequestService:
             dog_id=assignment.dog_id or (assignment.report.dog_id if assignment.report else None),
             work_assignment_id=assignment.id,
             requested_by=user.id,
-            **data.model_dump(exclude={"image_references"}),
+            **data.model_dump(exclude={"image_references", "dog_id"}),
             image_references=image_paths,
         )
         try:

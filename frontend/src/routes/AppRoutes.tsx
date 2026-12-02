@@ -37,6 +37,7 @@ import VaccinationsPage from "../pages/veterinarian/VaccinationsPage";
 import VeterinarianAvailableTasksPage from "../pages/veterinarian/AvailableTasksPage";
 import { ClinicDirectoryPage, ClinicRequestFormPage } from "../pages/clinics/ClinicPages";
 import { useAuth } from "../hooks/useAuth";
+import UserMedicalAssistancePage from "../pages/user/UserMedicalAssistancePage";
 
 const appRoles = ["USER", "VOLUNTEER", "VETERINARIAN", "ADMIN"] as const;
 
@@ -74,6 +75,7 @@ function AppRoutes() {
         <Route path="reports" element={<UserReportsPage />} />
         <Route path="reports/create" element={<CreateReportPage />} />
         <Route path="reports/:id" element={<UserReportDetailsPage />} />
+        <Route path="medical-assistance" element={<UserMedicalAssistancePage />} />
 
         <Route path="volunteers" element={<AdminVolunteersPage />} />
         <Route path="volunteers/:id" element={<VolunteerDetailsPage />} />

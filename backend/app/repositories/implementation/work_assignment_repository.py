@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, update
 from sqlalchemy.orm import selectinload
 
 from app.core import AssignmentStatus
@@ -184,15 +184,24 @@ class WorkAssignmentRepository:
 
         return assignment
 
-    async def claim_assignment(
-        self, assignment: WorkAssignment, assigned_to
-    ) -> WorkAssignment:
-        assignment.assigned_to = assigned_to
-        assignment.accepted_at = datetime.now(UTC)
-        assignment.status = AssignmentStatus.ACCEPTED
+    async def claim_assignment_atomic(self, assignment_id: int, assigned_to: int) -> WorkAssignment | None:
+        claimed_at = datetime.now(UTC)
+        result = await self.db.execute(
+            update(WorkAssignment)
+            .where(WorkAssignment.id == assignment_id, WorkAssignment.assigned_to.is_(None), WorkAssignment.status == AssignmentStatus.OPEN)
+            .values(assigned_to=assigned_to, accepted_at=claimed_at, status=AssignmentStatus.ACCEPTED)
+            .returning(WorkAssignment.id)
+        )
+        if result.scalar_one_or_none() is None:
+            return None
         await self.db.flush()
-        await self.db.refresh(assignment)
-        return assignment
+        return await self.get_by_id(assignment_id)
+
+    async def claim_assignment(self, assignment: WorkAssignment, assigned_to: int) -> WorkAssignment | None:
+        return await self.claim_assignment_atomic(assignment.id, assigned_to)
+
+    async def get_for_report(self, report_id: int) -> WorkAssignment | None:
+        return await self.db.scalar(select(WorkAssignment).where(WorkAssignment.report_id == report_id).limit(1))
 
     async def update_status(self, assignment, status) -> WorkAssignment:
         assignment.status = status
