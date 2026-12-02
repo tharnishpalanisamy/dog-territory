@@ -1,8 +1,8 @@
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import VeterinarianApprovalStatus
-from app.models import Veterinarian, User
+from app.core import MedicalAssignmentStatus, VeterinarianApprovalStatus
+from app.models import MedicalAssignment, User, Veterinarian
 from app.models.clinic import Clinic
 
 
@@ -18,7 +18,9 @@ class VeterinarianRepository:
 
     async def get_by_id(self, veterinarian_id: int) -> Veterinarian | None:
         result = await self.db.execute(
-            select(Veterinarian, User).join(User, Veterinarian.user_id == User.id).where(Veterinarian.id == veterinarian_id)
+            select(Veterinarian, User)
+            .join(User, Veterinarian.user_id == User.id)
+            .where(Veterinarian.id == veterinarian_id)
         )
         row = result.first()
         if row is None:
@@ -117,3 +119,31 @@ class VeterinarianRepository:
         await self.db.flush()
         await self.db.refresh(veterinarian)
         return veterinarian
+
+    async def get_statistics(self, user: User):
+        query = select(
+            func.count(MedicalAssignment.id)
+            .filter(MedicalAssignment.veterinarian_id == user.id)
+            .label("assigned_dogs"),
+            func.count(MedicalAssignment.id)
+            .filter(
+                MedicalAssignment.veterinarian_id == user.id,
+                MedicalAssignment.status == MedicalAssignmentStatus.CLAIMED,
+            )
+            .label("pending"),
+            func.count(MedicalAssignment.id)
+            .filter(
+                MedicalAssignment.veterinarian_id == user.id,
+                MedicalAssignment.status == MedicalAssignmentStatus.IN_PROGRESS,
+            )
+            .label("ongoing"),
+            func.count(MedicalAssignment.id)
+            .filter(
+                MedicalAssignment.veterinarian_id == user.id,
+                MedicalAssignment.status == MedicalAssignmentStatus.COMPLETED,
+            )
+            .label("completed"),
+        )
+
+        result = await self.db.execute(query)
+        return result.mappings().one()

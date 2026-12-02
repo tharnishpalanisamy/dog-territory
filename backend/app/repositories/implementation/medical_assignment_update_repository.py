@@ -28,8 +28,8 @@ class MedicalAssignmentUpdateRepository:
             select(MedicalAssignmentUpdate)
             .where(MedicalAssignmentUpdate.medical_assignment_id == assignment_id)
             .order_by(
-                MedicalAssignmentUpdate.created_at.desc(),
-                MedicalAssignmentUpdate.id.desc(),
+                MedicalAssignmentUpdate.created_at.asc(),
+                MedicalAssignmentUpdate.id.asc(),
             )
         )
         return result.all()

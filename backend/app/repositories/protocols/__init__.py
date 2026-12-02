@@ -1,6 +1,7 @@
 from .clinic_repository_protocol import ClinicRepositoryProtocol
 from .dashboard_repository_protocol import DashboardRepositoryProtocol
 from .dog_repository_protocol import DogRepositoryProtocol
+from .dog_vaccination_repository_protocol import DogVaccinationRepositoryProtocol
 from .medical_assignment_repository_protocol import MedicalAssignmentRepositoryProtocol
 from .medical_assignment_update_repository_protocol import (
     MedicalAssignmentUpdateRepositoryProtocol,
@@ -21,6 +22,7 @@ __all__ = [
     "ClinicRepositoryProtocol",
     "DashboardRepositoryProtocol",
     "DogRepositoryProtocol",
+    "DogVaccinationRepositoryProtocol",
     "MedicalAssignmentRepositoryProtocol",
     "MedicalAssignmentUpdateRepositoryProtocol",
     "PasswordResetRepositoryProtocol",

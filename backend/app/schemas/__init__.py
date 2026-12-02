@@ -41,6 +41,7 @@ from .dog import (
     DogSummaryResponse,
     DogUpdate,
 )
+from .dog_vaccination import DogVaccinationCreate, DogVaccinationFilterParams, DogVaccinationResponse, DogVaccinationUpdate
 from .dog_creation import (
     DogCreationCollarUpdate,
     DogCreationImageOut,
@@ -53,6 +54,7 @@ from .medical_assignment import (
     MedicalAssignmentFilterParams,
     MedicalAssignmentReassign,
     MedicalAssignmentResponse,
+    MedicalAssignmentStatusUpdate,
 )
 from .medical_assignment_update import (
     MedicalAssignmentUpdateCreate,
@@ -96,7 +98,7 @@ from .veterinarian import (
     VeterinarianResponse,
     VeterinarianUpdate,
 )
-from .veterinary_record import VeterinaryRecordCreate, VeterinaryRecordUpdate
+from .veterinary_record import VeterinaryRecordCreate, VeterinaryRecordUpdate, VeterinaryRecordFilterParams, VeterinaryRecordResponse
 from .volunteer import (
     VolunteerApprovalUpdate,
     VolunteerCreate,
@@ -153,6 +155,10 @@ __all__ = [
     "DogResponse",
     "DogSummaryResponse",
     "DogUpdate",
+    "DogVaccinationCreate",
+    "DogVaccinationFilterParams",
+    "DogVaccinationResponse",
+    "DogVaccinationUpdate",
     "ForgotPasswordRequest",
     "LoginResponse",
     "LoginUserResponse",
@@ -161,6 +167,7 @@ __all__ = [
     "MedicalAssignmentFromRequest",
     "MedicalAssignmentReassign",
     "MedicalAssignmentResponse",
+    "MedicalAssignmentStatusUpdate",
     "MedicalAssignmentUpdateCreate",
     "MedicalAssignmentUpdatePatch",
     "MedicalAssignmentUpdateResponse",
@@ -197,6 +204,8 @@ __all__ = [
     "VeterinarianResponse",
     "VeterinarianUpdate",
     "VeterinaryRecordCreate",
+    "VeterinaryRecordFilterParams",
+    "VeterinaryRecordResponse",
     "VeterinaryRecordUpdate",
     "VolunteerApprovalUpdate",
     "VolunteerCreate",

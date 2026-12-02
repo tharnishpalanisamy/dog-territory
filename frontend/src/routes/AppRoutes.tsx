@@ -32,7 +32,10 @@ import AdminClinicsPage from "../pages/admin/ClinicsPage";
 import AdminClinicRequestsPage from "../pages/admin/ClinicRequestsPage";
 import { AdminDogCreationPage, VolunteerDogCreationPage } from "../pages/dogs/DogCreationPages";
 import VeterinarianMedicalCarePage from "../pages/veterinarian/MedicalCarePage";
-import { ClinicDirectoryPage, ClinicRequestFormPage, MyClinicRequestsPage } from "../pages/clinics/ClinicPages";
+import MedicalRecordsPage from "../pages/veterinarian/MedicalRecordsPage";
+import VaccinationsPage from "../pages/veterinarian/VaccinationsPage";
+import VeterinarianAvailableTasksPage from "../pages/veterinarian/AvailableTasksPage";
+import { ClinicDirectoryPage, ClinicRequestFormPage } from "../pages/clinics/ClinicPages";
 import { useAuth } from "../hooks/useAuth";
 
 const appRoles = ["USER", "VOLUNTEER", "VETERINARIAN", "ADMIN"] as const;
@@ -113,7 +116,10 @@ function AppRoutes() {
 
       <Route path="/veterinarian" element={<AppLayout role="VETERINARIAN" />}>
         <Route index element={<VeterinarianOverview />} />
+        <Route path="tasks" element={<VeterinarianAvailableTasksPage />} />
         <Route path="medical-care" element={<VeterinarianMedicalCarePage />} />
+        <Route path="records" element={<MedicalRecordsPage />} />
+        <Route path="vaccinations" element={<VaccinationsPage />} />
         <Route path="clinics" element={<ClinicDirectoryPage />} />
         <Route path="clinics/:id" element={<ClinicDirectoryPage />} />
         <Route path="clinic-requests" element={<ClinicDirectoryPage />} />

@@ -65,7 +65,7 @@ class MedicalAssignmentService:
         try:
             result = await self.repository.create(assignment)
             await self.db.commit()
-            return result
+            return await self.repository.get_by_id(result.id) or result
         except Exception:
             await self.db.rollback()
             raise
@@ -87,7 +87,11 @@ class MedicalAssignmentService:
                     "An approved veterinarian profile is required"
                 )
             filters = MedicalAssignmentFilterParams(
-                **{**filters.model_dump(), "clinic_id": veterinarian.clinic_id}
+                **{
+                    **filters.model_dump(),
+                    "clinic_id": veterinarian.clinic_id,
+                    "veterinarian_id": veterinarian.id,
+                }
             )
         elif user and user.role == UserRole.VOLUNTEER:
             await self._require_approved_volunteer(user)
@@ -95,6 +99,32 @@ class MedicalAssignmentService:
                 **{**filters.model_dump(), "volunteer_id": user.id}
             )
         return await self.repository.get_all(filters, limit, offset)
+
+    async def get_available_for_veterinarian(
+        self, limit: int, offset: int, user: User, filters: MedicalAssignmentFilterParams | None = None
+    ) -> list[MedicalAssignment]:
+        veterinarian = await self.repository.get_veterinarian_for_user(user.id)
+        if (
+            user.role != UserRole.VETERINARIAN
+            or veterinarian is None
+            or veterinarian.approval_status != VeterinarianApprovalStatus.APPROVED
+            or veterinarian.clinic_id is None
+        ):
+            raise NotAuthorizedException(
+                "An approved veterinarian profile with a clinic is required"
+            )
+        return await self.repository.get_available_for_veterinarian(
+            veterinarian.clinic_id, veterinarian.id, filters, limit, offset
+        )
+
+    async def get_my_assignments(self, limit: int, offset: int, user: User):
+        veterinarian = await self.repository.get_veterinarian_for_user(user.id)
+        if (user.role != UserRole.VETERINARIAN or veterinarian is None or
+                veterinarian.approval_status != VeterinarianApprovalStatus.APPROVED):
+            raise NotAuthorizedException("An approved veterinarian profile is required")
+        return await self.repository.get_all(
+            MedicalAssignmentFilterParams(veterinarian_id=veterinarian.id), limit, offset
+        )
 
     async def get_by_id(self, assignment_id: int) -> MedicalAssignment:
         assignment = await self.repository.get_by_id(assignment_id)
@@ -115,11 +145,8 @@ class MedicalAssignmentService:
             return assignment
         if user.role == UserRole.VETERINARIAN:
             veterinarian = await self.repository.get_veterinarian_for_user(user.id)
-            if (
-                veterinarian
-                and veterinarian.approval_status == VeterinarianApprovalStatus.APPROVED
-                and veterinarian.clinic_id == assignment.clinic_id
-            ):
+            if (veterinarian and veterinarian.approval_status == VeterinarianApprovalStatus.APPROVED
+                    and assignment.veterinarian_id == veterinarian.id):
                 return assignment
         raise NotAuthorizedException(
             "You are not authorized to view this medical assignment"
@@ -131,8 +158,8 @@ class MedicalAssignmentService:
         return await self.repository.get_by_work_assignment_id(work_assignment_id)
 
     async def claim(self, assignment_id: int, user: User) -> MedicalAssignment:
-        assignment = await self.get_by_id(assignment_id)
         veterinarian = await self.repository.get_veterinarian_for_user(user.id)
+        assignment = await self.get_by_id(assignment_id)
         if (
             user.role != UserRole.VETERINARIAN
             or veterinarian is None
@@ -142,14 +169,15 @@ class MedicalAssignmentService:
             raise NotAuthorizedException(
                 "Only an approved veterinarian of this clinic can claim it"
             )
-        if assignment.status != MedicalAssignmentStatus.OPEN:
-            raise NotAuthorizedException("Only open medical assignments can be claimed")
-        return await self._transition(
-            assignment,
-            status=MedicalAssignmentStatus.CLAIMED,
-            veterinarian_id=veterinarian.id,
-            claimed_at=datetime.now(UTC),
-        )
+        try:
+            result = await self.repository.claim_if_open(assignment_id, veterinarian.id)
+            if result is None:
+                raise NotAuthorizedException("Only open medical assignments can be claimed")
+            await self.db.commit()
+            return result
+        except Exception:
+            await self.db.rollback()
+            raise
 
     async def start(self, assignment_id: int, user: User) -> MedicalAssignment:
         assignment = await self.get_by_id(assignment_id)
@@ -173,6 +201,31 @@ class MedicalAssignmentService:
             assignment,
             status=MedicalAssignmentStatus.READY_FOR_PICKUP,
         )
+
+    async def update_status(self, assignment_id: int, status: MedicalAssignmentStatus, user: User):
+        if user.role == UserRole.ADMIN:
+            if status not in (MedicalAssignmentStatus.CANCELLED, MedicalAssignmentStatus.COMPLETED):
+                raise NotAuthorizedException("Administrators may complete or cancel an assignment")
+            assignment = await self.get_by_id(assignment_id)
+            return await self._transition(assignment, status=status, completed_at=datetime.now(UTC) if status == MedicalAssignmentStatus.COMPLETED else assignment.completed_at)
+        assignment = await self.get_by_id(assignment_id)
+        await self._require_assigned_veterinarian(assignment, user)
+        actions = {
+            MedicalAssignmentStatus.IN_PROGRESS: self.start,
+            MedicalAssignmentStatus.READY_FOR_PICKUP: self.ready_for_pickup,
+            MedicalAssignmentStatus.COMPLETED: self.complete,
+        }
+        action = actions.get(status)
+        if action is None:
+            raise NotAuthorizedException("Veterinarians may advance assigned cases only")
+        return await action(assignment_id, user)
+
+    async def complete(self, assignment_id: int, user: User):
+        assignment = await self.get_by_id(assignment_id)
+        await self._require_assigned_veterinarian(assignment, user)
+        if assignment.status != MedicalAssignmentStatus.IN_PROGRESS:
+            raise NotAuthorizedException("Only assignments in progress can be completed")
+        return await self._transition(assignment, status=MedicalAssignmentStatus.COMPLETED, completed_at=datetime.now(UTC))
 
     async def release(self, assignment_id: int, user: User) -> MedicalAssignment:
         assignment = await self.get_by_id(assignment_id)
@@ -248,6 +301,7 @@ class MedicalAssignmentService:
         if (
             user.role != UserRole.VETERINARIAN
             or veterinarian is None
+            or veterinarian.approval_status != VeterinarianApprovalStatus.APPROVED
             or assignment.veterinarian_id != veterinarian.id
         ):
             raise NotAuthorizedException(

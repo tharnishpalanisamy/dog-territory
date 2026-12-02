@@ -2,6 +2,7 @@ from .auth_service_protocol import AuthServiceProtocol
 from .clinic_service_protocol import ClinicServiceProtocol
 from .dashboard_service_protocol import DashboardServiceProtocol
 from .dog_service_protocol import DogServiceProtocol
+from .dog_vaccination_service_protocol import DogVaccinationServiceProtocol
 from .medical_assignment_service_protocol import MedicalAssignmentServiceProtocol
 from .medical_assignment_update_service_protocol import (
     MedicalAssignmentUpdateServiceProtocol,
@@ -22,6 +23,7 @@ __all__ = [
     "ClinicServiceProtocol",
     "DashboardServiceProtocol",
     "DogServiceProtocol",
+    "DogVaccinationServiceProtocol",
     "MedicalAssignmentServiceProtocol",
     "MedicalAssignmentUpdateServiceProtocol",
     "PasswordResetServiceProtocol",

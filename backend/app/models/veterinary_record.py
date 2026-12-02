@@ -75,10 +75,6 @@ class VeterinaryRecord(Base):
         nullable=True,
     )
 
-    vaccination_administered: Mapped[bool] = mapped_column(default=False, nullable=False, server_default="false")
-    vaccination_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    next_booster_due_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-
     examined_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

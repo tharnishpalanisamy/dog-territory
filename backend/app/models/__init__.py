@@ -8,8 +8,11 @@ from app.models.veterinarian import Veterinarian
 from .assignment_update import AssignmentUpdate
 from .dog import Dog
 from .dog_creation_request import DogCreationRequest
+from .dog_creation_vaccination_archive import DogCreationVaccinationArchive
 from .dog_creation_request_image import DogCreationRequestImage
 from .dog_image import DogImage
+from .dog_vaccination import DogVaccination
+from .dog_vaccination_audit import DogVaccinationAudit
 from .password_reset import PasswordReset
 from .refresh_token import RefreshToken
 from .report import Report
@@ -24,8 +27,11 @@ __all__ = [
     "ClinicRegistrationRequest",
     "Dog",
     "DogCreationRequest",
+    "DogCreationVaccinationArchive",
     "DogCreationRequestImage",
     "DogImage",
+    "DogVaccination",
+    "DogVaccinationAudit",
     "MedicalAssignment",
     "MedicalAssignmentUpdate",
     "MedicalAssistanceRequest",

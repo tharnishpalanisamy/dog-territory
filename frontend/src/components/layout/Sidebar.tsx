@@ -55,15 +55,10 @@ const navigation: Record<UserRole, NavItem[]> = {
 
   VETERINARIAN: [
     { label: "Overview", path: "/veterinarian", icon: LayoutDashboard },
+    { label: "Available Tasks", path: "/veterinarian/tasks", icon: ClipboardList },
     { label: "Medical Care", path: "/veterinarian/medical-care", icon: HeartPulse },
     { label: "Clinics", path: "/veterinarian/clinics", icon: Building2 },
-    { label: "Assigned Dogs", path: "/veterinarian/dogs", icon: Dog },
     { label: "Medical Records", path: "/veterinarian/records", icon: FileText },
-    {
-      label: "Treatments",
-      path: "/veterinarian/treatments",
-      icon: Stethoscope,
-    },
     {
       label: "Vaccinations",
       path: "/veterinarian/vaccinations",

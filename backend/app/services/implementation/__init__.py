@@ -2,6 +2,7 @@ from .auth_service import AuthService
 from .clinic_service import ClinicService
 from .dashboard_service import DashboardService
 from .dog_service import DogService
+from .dog_vaccination_service import DogVaccinationService
 from .medical_assignment_service import MedicalAssignmentService
 from .medical_assistance_request_service import MedicalAssistanceRequestService
 from .medical_assignment_update_service import MedicalAssignmentUpdateService
@@ -21,6 +22,7 @@ __all__ = [
     "ClinicService",
     "DashboardService",
     "DogService",
+    "DogVaccinationService",
     "MedicalAssignmentService",
     "MedicalAssistanceRequestService",
     "MedicalAssignmentUpdateService",

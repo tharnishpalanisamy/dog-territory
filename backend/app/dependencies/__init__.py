@@ -7,6 +7,7 @@ from .auth_dependency import (
 from .clinic_dependency import get_clinic_service
 from .dashboard_dependency import get_dashboard_repository, get_dashboard_service
 from .dog_dependency import get_dog_service
+from .dog_vaccination_dependency import get_dog_vaccination_service
 from .medical_assignment_rependecny import (
     get_medical_assignment_repository,
     get_medical_assignment_service,
@@ -44,6 +45,7 @@ __all__ = [
     "get_dashboard_repository",
     "get_dashboard_service",
     "get_dog_service",
+    "get_dog_vaccination_service",
     "get_medical_assignment_repository",
     "get_medical_assignment_service",
     "get_medical_assistance_request_service",

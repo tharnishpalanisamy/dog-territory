@@ -1,7 +1,7 @@
 from typing import Protocol
 
 from app.core import VeterinarianApprovalStatus
-from app.models import Veterinarian
+from app.models import User, Veterinarian
 
 
 class VeterinarianRepositoryProtocol(Protocol):
@@ -33,4 +33,8 @@ class VeterinarianRepositoryProtocol(Protocol):
         specialization: str | None = None,
     ) -> list[Veterinarian]: ...
 
-    async def update(self, veterinarian: Veterinarian, fields: dict) -> Veterinarian: ...
+    async def update(
+        self, veterinarian: Veterinarian, fields: dict
+    ) -> Veterinarian: ...
+
+    async def get_statistics(self, user: User): ...

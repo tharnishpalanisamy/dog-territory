@@ -68,7 +68,7 @@ class MedicalAssignmentUpdateService:
             if (
                 veterinarian
                 and veterinarian.approval_status == VeterinarianApprovalStatus.APPROVED
-                and veterinarian.clinic_id == assignment.clinic_id
+                and assignment.veterinarian_id == veterinarian.id
             ):
                 return update
         raise NotAuthorizedException(
@@ -131,11 +131,7 @@ class MedicalAssignmentUpdateService:
                 "Only the assigned veterinarian who authored it can edit this update"
             )
         try:
-            result = await self.repository.update(
-                update, data.model_dump(exclude_unset=True)
-            )
-            await self.db.commit()
-            return result
+            raise NotAuthorizedException("Medical assignment updates are immutable")
         except Exception:
             await self.db.rollback()
             raise

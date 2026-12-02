@@ -71,7 +71,7 @@ class DogCreationService:
                                      uploaded_by=image.uploaded_by, is_primary=index == 0))
             row.dog_id, row.status = dog.id, DogCreationStatus.APPROVED
         if row.dog_id is not None:
-            from app.models import MedicalAssignment, MedicalAssistanceRequest, VeterinaryRecord
+            from app.models import MedicalAssignment, MedicalAssistanceRequest, VeterinaryRecord, DogCreationVaccinationArchive, DogVaccination
             medical_requests = await self.db.scalars(select(MedicalAssistanceRequest).where(MedicalAssistanceRequest.dog_creation_request_id == row.id))
             request_ids = []
             for medical_request in medical_requests:
@@ -81,16 +81,24 @@ class DogCreationService:
                 assignments = await self.db.scalars(select(MedicalAssignment).where(MedicalAssignment.medical_request_id.in_(request_ids)))
                 for assignment in assignments:
                     assignment.dog_id = row.dog_id
-            veterinary_records = await self.db.scalars(select(VeterinaryRecord).where(VeterinaryRecord.dog_creation_request_id == row.id).order_by(VeterinaryRecord.vaccination_date.desc().nullslast()))
-            vaccination_applied = False
+            veterinary_records = await self.db.scalars(select(VeterinaryRecord).where(VeterinaryRecord.dog_creation_request_id == row.id))
             for record in veterinary_records:
                 record.dog_id = row.dog_id
-                if record.vaccination_administered and not vaccination_applied:
-                    dog = await self.db.get(Dog, row.dog_id)
+            archived = await self.db.scalars(select(DogCreationVaccinationArchive).where(DogCreationVaccinationArchive.dog_creation_request_id == row.id).order_by(DogCreationVaccinationArchive.administered_at.desc().nullslast(), DogCreationVaccinationArchive.id.desc()))
+            for index, entry in enumerate(archived):
+                administered_at = entry.administered_at or datetime.now(timezone.utc)
+                vaccination = DogVaccination(dog_id=row.dog_id, veterinarian_id=entry.veterinarian_id,
+                    vaccine_name=entry.vaccine_name, administered_at=administered_at,
+                    next_due_date=entry.next_due_date, notes=entry.notes or "Migrated from provisional veterinary record",
+                    legacy_veterinary_record_id=entry.veterinary_record_id)
+                self.db.add(vaccination)
+                await self.db.flush()
+                entry.vaccination_id = vaccination.id
+                dog = await self.db.get(Dog, row.dog_id)
+                if index == 0:
                     dog.vaccination_status = DogVaccinationStatus.VACCINATED
-                    dog.vaccination_date = record.vaccination_date
-                    dog.next_booster_due_date = record.next_booster_due_date
-                    vaccination_applied = True
+                    dog.vaccination_date = administered_at
+                    dog.next_booster_due_date = entry.next_due_date
         row.reviewed_by, row.reviewed_at = admin_id, datetime.now(timezone.utc)
         await self.db.commit()
         return row

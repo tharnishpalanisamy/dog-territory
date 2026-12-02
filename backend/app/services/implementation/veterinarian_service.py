@@ -193,9 +193,7 @@ class VeterinarianService:
         )
 
     async def get_pending(self, page: int, limit: int) -> list[Veterinarian]:
-        return await self.get_all(
-            VeterinarianApprovalStatus.PENDING, None, page, limit
-        )
+        return await self.get_all(VeterinarianApprovalStatus.PENDING, None, page, limit)
 
     async def get_nearby(
         self,
@@ -265,3 +263,7 @@ class VeterinarianService:
         except Exception:
             await self.db.rollback()
             raise
+
+    async def get_statistics(self, user: User):
+        result = await self.repository.get_statistics(user)
+        return result

@@ -12,6 +12,7 @@ from app.schemas import (
     MedicalAssignmentFilterParams,
     MedicalAssignmentReassign,
     MedicalAssignmentResponse,
+    MedicalAssignmentStatusUpdate,
 )
 from app.services.protocol import (
     MedicalAssignmentServiceProtocol,
@@ -61,6 +62,31 @@ async def get_medical_assignments(
 
 
 @medical_assignment_router.get(
+    "/available", response_model=list[MedicalAssignmentResponse]
+)
+async def get_available_medical_assignments(
+    user: Annotated[User, Depends(require_roles(UserRole.VETERINARIAN))],
+    service: Annotated[
+        MedicalAssignmentServiceProtocol, Depends(get_medical_assignment_service)
+    ],
+    filters: Annotated[MedicalAssignmentFilterParams, Depends()],
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+):
+    return await service.get_available_for_veterinarian(limit, offset, user, filters)
+
+
+@medical_assignment_router.get("/my-assignments", response_model=list[MedicalAssignmentResponse])
+async def get_my_medical_assignments(
+    user: Annotated[User, Depends(require_roles(UserRole.VETERINARIAN))],
+    service: Annotated[MedicalAssignmentServiceProtocol, Depends(get_medical_assignment_service)],
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+):
+    return await service.get_my_assignments(limit, offset, user)
+
+
+@medical_assignment_router.get(
     "/{assignment_id}", response_model=MedicalAssignmentResponse
 )
 async def get_medical_assignment(
@@ -94,6 +120,25 @@ async def claim_medical_assignment(
     ],
 ):
     return await service.claim(assignment_id, user)
+
+
+@medical_assignment_router.post("/{assignment_id}/claim", response_model=MedicalAssignmentResponse)
+async def claim_medical_assignment_post(
+    assignment_id: int,
+    user: Annotated[User, Depends(require_roles(UserRole.VETERINARIAN))],
+    service: Annotated[MedicalAssignmentServiceProtocol, Depends(get_medical_assignment_service)],
+):
+    return await service.claim(assignment_id, user)
+
+
+@medical_assignment_router.patch("/{assignment_id}/status", response_model=MedicalAssignmentResponse)
+async def update_medical_assignment_status(
+    assignment_id: int,
+    data: MedicalAssignmentStatusUpdate,
+    user: Annotated[User, Depends(require_roles(UserRole.ADMIN, UserRole.VETERINARIAN))],
+    service: Annotated[MedicalAssignmentServiceProtocol, Depends(get_medical_assignment_service)],
+):
+    return await service.update_status(assignment_id, data.status, user)
 
 
 @medical_assignment_router.patch(

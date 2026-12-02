@@ -1,9 +1,5 @@
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, Request, UploadFile, status
-from fastapi.exceptions import RequestValidationError
-from pydantic import BaseModel, ValidationError
-
 from app.core import UserRole
 from app.dependencies import get_veterinarian_service, require_roles
 from app.models import User
@@ -16,6 +12,9 @@ from app.schemas import (
     VeterinarianUpdate,
 )
 from app.services.protocol import VeterinarianServiceProtocol
+from fastapi import APIRouter, Depends, Query, Request, UploadFile, status
+from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel, ValidationError
 
 router = APIRouter(prefix="/veterinarians", tags=["Veterinarians"])
 
@@ -84,6 +83,14 @@ async def apply_as_veterinarian(
     return await service.apply(user, data, document)
 
 
+@router.get("/get-statistics")
+async def get_veterinarian_stats(
+    user: Annotated[User, Depends(require_roles(UserRole.VETERINARIAN))],
+    service: Annotated[VeterinarianServiceProtocol, Depends(get_veterinarian_service)],
+):
+    return await service.get_statistics(user)
+
+
 @router.get("/me", response_model=VeterinarianResponse)
 async def get_my_veterinarian_application(
     user: Annotated[User, Depends(require_roles(UserRole.USER, UserRole.VETERINARIAN))],
@@ -128,6 +135,7 @@ async def get_veterinarian_applications(
         filters.approval_status, filters.clinic_id, page, limit, filters.unassigned
     )
 
+
 @router.get("/nearby", response_model=list[VeterinarianPublicResponse])
 async def get_nearby_veterinarians(
     user: Annotated[User, Depends(require_roles(UserRole.ADMIN, UserRole.USER))],
@@ -137,9 +145,8 @@ async def get_nearby_veterinarians(
     search: str | None = Query(default=None),
     specialization: str | None = Query(default=None),
 ):
-    return await service.get_nearby(
-        user.pincode, limit, offset, search, specialization
-    )
+    return await service.get_nearby(user.pincode, limit, offset, search, specialization)
+
 
 @router.get("/{vet_id}", response_model=VeterinarianResponse)
 async def get_veterinarian_application(

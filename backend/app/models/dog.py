@@ -21,6 +21,7 @@ from app.database.base import Base
 
 if TYPE_CHECKING:
     from app.models.dog_image import DogImage
+    from app.models.dog_vaccination import DogVaccination
     from app.models.medical_assignment import MedicalAssignment
     from app.models.work_assignments import WorkAssignment
 
@@ -105,6 +106,10 @@ class Dog(Base):
         back_populates="dog",
         cascade="all, delete-orphan",
         passive_deletes=True,
+    )
+
+    vaccinations: Mapped[list["DogVaccination"]] = relationship(
+        back_populates="dog", cascade="all, delete-orphan", passive_deletes=True
     )
 
     @property

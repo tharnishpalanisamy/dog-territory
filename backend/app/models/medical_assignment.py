@@ -9,9 +9,9 @@ from sqlalchemy import (
     String,
     Text,
     func,
+    inspect,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import inspect
 
 from app.core import (
     MedicalAssignmentMode,

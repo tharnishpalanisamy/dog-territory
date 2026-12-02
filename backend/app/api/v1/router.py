@@ -5,6 +5,7 @@ from app.api.v1.auth import auth_router
 from app.api.v1.clinic import clinic_router
 from app.api.v1.dogs import dog_router
 from app.api.v1.dogs.dog_creation_router import router as dog_creation_router, admin_router as admin_dog_creation_router
+from app.api.v1.dogs.dog_vaccination_router import router as dog_vaccination_router
 from app.api.v1.medical_assignment import (
     medical_assignment_router,
     medical_assignment_update_router,
@@ -14,7 +15,7 @@ from app.api.v1.public import public_router
 from app.api.v1.reports import reports_router
 from app.api.v1.user import user_router
 from app.api.v1.veterinarian import veterinarian_router
-from app.api.v1.veterinary_record import veterinary_record_router
+from app.api.v1.veterinary_record import veterinary_record_router, veterinary_record_legacy_router
 from app.api.v1.volunteer import volunteer_router
 from fastapi import APIRouter
 
@@ -29,6 +30,7 @@ router.include_router(clinic_router)
 router.include_router(volunteer_router)
 router.include_router(veterinarian_router)
 router.include_router(dog_router)
+router.include_router(dog_vaccination_router)
 router.include_router(dog_creation_router)
 router.include_router(admin_dog_creation_router)
 router.include_router(reports_router)
@@ -38,3 +40,4 @@ router.include_router(medical_assignment_router)
 router.include_router(medical_assistance_request_router)
 router.include_router(medical_assignment_update_router)
 router.include_router(veterinary_record_router)
+router.include_router(veterinary_record_legacy_router)
