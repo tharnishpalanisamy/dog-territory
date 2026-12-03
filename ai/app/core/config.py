@@ -6,7 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     gemini_api_key: SecretStr
-    gemini_model: str = "gemini-3.8-flash"
+    gemini_model: str
     gemini_timeout: int = 30
 
     model_config = SettingsConfigDict(
