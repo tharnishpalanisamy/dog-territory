@@ -1,0 +1,98 @@
+class RecursiveCharacterChunker:
+    def __init__(self, chunk_size: int = 1000, chunk_overlap: int = 150):
+        if chunk_size <= 0:
+            raise ValueError("chunk_size must be positive")
+
+        if chunk_overlap < 0 or chunk_overlap >= chunk_size:
+            raise ValueError(
+                "chunk_overlap must be non-negative and smaller than chunk_size"
+            )
+
+        self.chunk_size = chunk_size
+        self.chunk_overlap = chunk_overlap
+
+        self.separators = [
+            "\n\n",
+            "\n",
+            ". ",
+            " ",
+            "",
+        ]
+
+    def _split_recursive(self, text: str, separators: list[str]) -> list[str]:
+        if len(text) <= self.chunk_size:
+            return [text]
+
+        if not separators:
+            return [
+                text[i : i + self.chunk_size]
+                for i in range(0, len(text), self.chunk_size)
+            ]
+
+        separator = separators[0]
+        remaining_separators = separators[1:]
+
+        if separator == "":
+            return [
+                text[i : i + self.chunk_size]
+                for i in range(0, len(text), self.chunk_size)
+            ]
+
+        if separator not in text:
+            return self._split_recursive(
+                text,
+                remaining_separators,
+            )
+
+        parts = text.split(separator)
+
+        segments = [part + separator for part in parts[:-1]]
+
+        if parts[-1]:
+            segments.append(parts[-1])
+
+        result = []
+
+        for segment in segments:
+            if len(segment) <= self.chunk_size:
+                result.append(segment)
+            else:
+                result.extend(
+                    self._split_recursive(
+                        segment,
+                        remaining_separators,
+                    )
+                )
+        return result
+
+    def _merge_splits(
+        self,
+        splits: list[str],
+    ) -> list[str]:
+
+        chunks = []
+        current = ""
+
+        for split in splits:
+            if len(split) > self.chunk_size:
+                raise ValueError("Split exceeds chunk_size")    
+
+            candidate = current + split 
+
+            if current and len(candidate) > self.chunk_size:
+                chunks.append(current.strip())
+
+                overlap = current[-self.chunk_overlap :] 
+
+                available = self.chunk_size - len(split)
+                overlap = overlap[-available:] if available else ""
+
+                current = overlap + split
+
+            else:
+                current = candidate
+
+        if current.strip():
+            chunks.append(current.strip())
+
+        return chunks
