@@ -7,8 +7,8 @@ class GeminiEmbeddingProvider:
     def __init__(self):
         self.client = genai.Client(api_key=settings.gemini_api_key.get_secret_value())
         self.async_client = self.client.aio
-        self.model = "gemini-embedding-001"
-        self.dimensions = 768
+        self.model = settings.embedding_model
+        self.dimensions = settings.embedding_dimensions
 
     async def embed_documents(self, texts: list[str]) -> list[list[float]]:
         if not texts:

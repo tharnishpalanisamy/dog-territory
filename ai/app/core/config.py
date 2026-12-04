@@ -8,7 +8,9 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr
     gemini_model: str
     gemini_timeout: int = 30
-
+    embedding_model: str = "gemini-embedding-001"
+    database_url: str
+    embedding_dimensions: int = 768
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
