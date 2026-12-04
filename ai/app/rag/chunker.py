@@ -1,3 +1,6 @@
+from app.rag.document import Document
+
+
 class RecursiveCharacterChunker:
     def __init__(self, chunk_size: int = 1000, chunk_overlap: int = 150):
         if chunk_size <= 0:
@@ -75,14 +78,16 @@ class RecursiveCharacterChunker:
 
         for split in splits:
             if len(split) > self.chunk_size:
-                raise ValueError("Split exceeds chunk_size")    
+                raise ValueError("Split exceeds chunk_size")
 
-            candidate = current + split 
+            candidate = current + split
 
             if current and len(candidate) > self.chunk_size:
                 chunks.append(current.strip())
 
-                overlap = current[-self.chunk_overlap :] 
+                overlap = (
+                    current[-self.chunk_overlap :] if self.chunk_overlap else ""
+                )  # because current[-0:] returns the entire string
 
                 available = self.chunk_size - len(split)
                 overlap = overlap[-available:] if available else ""
@@ -96,3 +101,25 @@ class RecursiveCharacterChunker:
             chunks.append(current.strip())
 
         return chunks
+
+    def split_document(self, document: Document) -> list[Document]:
+        if not document.content.strip():
+            return []
+
+        splits = self._split_recursive(document.content.strip(), self.separators)
+
+        text_chunks = self._merge_splits(splits)
+
+        documents = []
+
+        for index, chunk in enumerate(text_chunks):
+            metadata = {
+                **document.metadata,
+                "chunk_index": index,
+                "chunk_id": (
+                    f"{document.metadata.get('document_id', 'unknown')}::chunk-{index}"
+                ),
+            }
+            doc = Document(content=chunk, metadata=metadata)
+            documents.append(doc)
+        return documents
