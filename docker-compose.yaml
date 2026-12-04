@@ -1,11 +1,14 @@
+
 services:
   database:
-    image: postgres:18
+    image: pgvector/pgvector:0.8.7-pg18-bookworm
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME:-dog_territory}
+    ports:
+      - "127.0.0.1:5433:5432"
     volumes:
       - dog_postgres_data:/var/lib/postgresql
     healthcheck:
@@ -13,7 +16,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-    networks: [dog-internal]
+    networks:
+      - dog-internal
 
   backend:
     build:
@@ -36,12 +40,19 @@ services:
       database:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)",
+        ]
       interval: 15s
       timeout: 5s
       retries: 5
       start_period: 30s
-    networks: [dog-internal]
+    networks:
+      - dog-internal
 
   frontend:
     build:
@@ -60,7 +71,8 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
-    networks: [dog-internal]
+    networks:
+      - dog-internal
 
 volumes:
   dog_postgres_data:

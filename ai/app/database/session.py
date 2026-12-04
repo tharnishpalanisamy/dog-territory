@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 engine = create_async_engine(
-    settings.database_url,
+    settings.ai_database_url,
     echo=settings.debug,
     pool_pre_ping=True,
 )
