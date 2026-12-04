@@ -1,0 +1,51 @@
+from app.core import settings
+from google import genai
+from google.genai import types
+
+
+class GeminiEmbeddingProvider:
+    def __init__(self):
+        self.client = genai.Client(api_key=settings.gemini_api_key.get_secret_value())
+        self.async_client = self.client.aio
+        self.model = "gemini-embedding-001"
+        self.dimensions = 768
+
+    async def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        if not texts:
+            return []
+        response = await self.async_client.models.embed_content(
+            model=self.model,
+            contents=texts,
+            config=types.EmbedContentConfig(
+                task_type="RETRIEVAL_DOCUMENT",
+                output_dimensionality=self.dimensions,
+            ),
+        )
+        if not response.embeddings:
+            raise ValueError("Embedding provider returned no embeddings")
+
+        if len(response.embeddings) != len(texts):
+            raise ValueError("Embedding count does not match input count")
+
+        return [embedding.values for embedding in response.embeddings]
+
+    async def embed_query(self, text: str) -> list[float]:
+        if not text.strip():
+            raise ValueError("Query Cannot be empty ")
+
+        response = await self.async_client.models.embed_content(
+            model=self.model,
+            contents=text,
+            config=types.EmbedContentConfig(
+                task_type="RETRIEVAL_QUERY", output_dimensionality=self.dimensions
+            ),
+        )
+
+        if not response.embeddings:
+            raise ValueError("Embedding provider returned no embedding")
+
+        vector = response.embeddings[0].values
+        if len(vector) != self.dimensions:
+            raise ValueError("Unexpected embedding dimensions")
+
+        return vector
