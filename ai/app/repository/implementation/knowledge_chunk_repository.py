@@ -67,3 +67,30 @@ class KnowledgeChunkRepository:
         )
 
         return list(result.scalars().all())
+
+    async def search_similar(
+        self,
+        query_embedding: list[float],
+        limit: int = 5,
+    ) -> list[tuple[KnowledgeChunk, float]]:
+        if len(query_embedding) != 768:
+            raise ValueError("Query embedding must have 768 dimensions")
+
+        if limit <= 0:
+            raise ValueError("Limit must be positive")
+
+        distance = KnowledgeChunk.embedding.cosine_distance(query_embedding)
+        statement = (
+            select(
+                KnowledgeChunk,
+                distance.label("distance"),
+            )
+            .order_by(distance.asc())
+            .limit(limit)
+        )
+
+        result = await self.db.execute(statement)
+
+        return [
+            (chunk, float(distance_value)) for chunk, distance_value in result.all()
+        ]
