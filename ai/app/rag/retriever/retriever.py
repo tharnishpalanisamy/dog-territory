@@ -4,6 +4,8 @@ from app.repository.implementation import KnowledgeChunkRepository
 
 
 class KnowledgeRetriever:
+    MAX_COSINE_DISTANCE = 0.30
+
     def __init__(
         self,
         embedding_provider: EmbeddingProvider,
@@ -26,5 +28,9 @@ class KnowledgeRetriever:
         result = await self.repository.search_similar(
             query_embedding=query_embedding, limit=top_k
         )
-
-        return result
+        relevant_result = [
+            (chunk, distance)
+            for chunk, distance in result
+            if distance <= self.MAX_COSINE_DISTANCE
+        ]
+        return relevant_result

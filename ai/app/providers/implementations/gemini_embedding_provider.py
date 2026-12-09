@@ -49,3 +49,6 @@ class GeminiEmbeddingProvider:
             raise ValueError("Unexpected embedding dimensions")
 
         return vector
+    
+    async def close(self):
+        await self.async_client.aclose()

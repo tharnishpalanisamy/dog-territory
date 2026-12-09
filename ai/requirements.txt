@@ -2,4 +2,7 @@ fastapi
 uvicorn[standard]
 google-genai
 pydantic-settings
-pgvector
+pgvector 
+alembic 
+sqlalchemy[asyncio]
+asyncpg 

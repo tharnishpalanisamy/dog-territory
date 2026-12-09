@@ -2,9 +2,10 @@ from contextlib import asynccontextmanager
 
 from app.api.v1 import router_v1
 from app.core.logging import setup_logging
+from app.database import engine
 from app.exception_handlers import register_exception_handlers
+from app.providers.implementations import GeminiEmbeddingProvider
 from app.providers.implementations.gemini_provider import GeminiProvider
-from app.services.implementation import ChatService
 from fastapi import FastAPI
 
 setup_logging()
@@ -13,15 +14,19 @@ setup_logging()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
-    provider = GeminiProvider()
+    gemini_provider = GeminiProvider()
+    embedding_provider = GeminiEmbeddingProvider()
 
-    app.state.chat_service = ChatService(provider)
+    app.state.gemini_provider = gemini_provider
+    app.state.embedding_provider = embedding_provider
 
     try:
         yield
 
     finally:
-        await provider.close()
+        await gemini_provider.close()
+        await embedding_provider.close()
+        await engine.dispose()
 
 
 app = FastAPI(

@@ -2,14 +2,21 @@ from uuid import uuid4
 
 from app.database import Base
 from pgvector.sqlalchemy import VECTOR
-from sqlalchemy import Integer, String, Text
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy import Computed, Index, Integer, String, Text
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 
 class KnowledgeChunk(Base):
     __tablename__ = "knowledge_chunks"
 
+    __table_args__ = (
+        Index(
+            "ix_knowledge_chunks_search_vector",
+            "search_vector",
+            postgresql_using="gin",
+        ),
+    )
     id: Mapped[UUID] = mapped_column(
         UUID(as_uuid=True),
         primary_key=True,
@@ -45,5 +52,13 @@ class KnowledgeChunk(Base):
 
     embedding_model: Mapped[str] = mapped_column(
         String(100),
+        nullable=False,
+    )
+    search_vector: Mapped[str] = mapped_column(
+        TSVECTOR,
+        Computed(
+            "to_tsvector('english'::regconfig, content)",
+            persisted=True,
+        ),
         nullable=False,
     )
