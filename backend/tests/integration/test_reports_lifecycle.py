@@ -3,7 +3,7 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from app.models import Dog, Report
+from app.models import Dog, Report, User
 
 
 def report_form(**overrides):
@@ -122,4 +122,32 @@ async def test_report_upload_size_and_required_fields_are_validated(
         select(Report).where(Report.description == "Limping near the park")
     ) is None
     assert list(temp_upload_dir.iterdir()) == []
+
+
+async def test_only_user_role_can_edit_or_delete_own_report(
+    authenticated_client, db_session
+):
+    reporter_client, _ = await authenticated_client(
+        email="volunteer-reporter@example.com", username="volunteer-reporter"
+    )
+    user = await db_session.scalar(
+        select(User).where(User.email == "volunteer-reporter@example.com")
+    )
+    from app.core import UserRole
+
+    user.role = UserRole.VOLUNTEER
+    await db_session.commit()
+
+    created = await reporter_client.post(
+        "/api/v1/reports/create", data=report_form()
+    )
+    assert created.status_code == 201
+    report_id = created.json()["id"]
+
+    edited = await reporter_client.patch(
+        f"/api/v1/reports/{report_id}", json={"description": "Changed"}
+    )
+    deleted = await reporter_client.delete(f"/api/v1/reports/{report_id}")
+    assert edited.status_code == 403
+    assert deleted.status_code == 403
 

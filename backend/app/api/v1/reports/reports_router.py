@@ -108,7 +108,7 @@ async def update_report_status(
 async def update_report(
     report_id: int,
     report_data: ReportUpdate,
-    user: Annotated[User, Depends(get_current_user)],
+    user: Annotated[User, Depends(require_roles(UserRole.USER))],
     service: Annotated[ReportsServiceProtocol, Depends(get_reports_service)],
 ):
     return await service.update_report(user, report_id, report_data)
@@ -117,7 +117,7 @@ async def update_report(
 @router.delete("/{report_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_report(
     report_id: int,
-    user: Annotated[User, Depends(get_current_user)],
+    user: Annotated[User, Depends(require_roles(UserRole.USER))],
     service: Annotated[ReportsServiceProtocol, Depends(get_reports_service)],
 ):
     await service.delete_report(user, report_id)
