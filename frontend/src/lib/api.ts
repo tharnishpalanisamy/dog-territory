@@ -9,6 +9,12 @@ export const BASE_URL =
   import.meta.env.VITE_API_URL ||
   `${window.location.protocol}//${window.location.hostname}:8000/api/v1`;
 
+const API_ORIGIN = new URL(BASE_URL, window.location.href).origin;
+
+export function resolveUploadUrl(path: string): string {
+  return new URL(path, `${API_ORIGIN}/`).toString();
+}
+
 const apiOrigin = new URL(BASE_URL, window.location.href).hostname;
 if (apiOrigin !== window.location.hostname) {
   console.error(

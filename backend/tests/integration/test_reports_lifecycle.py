@@ -70,7 +70,7 @@ async def test_report_links_existing_dog_and_photo_uses_temporary_storage(
     response = await ordinary_user_client.post(
         "/api/v1/reports/create",
         data=report_form(dog_code=dog.dog_code),
-        files={"image": ("injury.png", b"test-image-content", "image/png")},
+        files={"image": ("injury.png", b"\x89PNG\r\n\x1a\nimage-content", "image/png")},
     )
     assert response.status_code == 201
     report = await db_session.get(Report, response.json()["id"])
@@ -97,6 +97,23 @@ async def test_invalid_report_references_and_uploads_do_not_persist(
         files={"image": ("notes.txt", b"not an image", "text/plain")},
     )
     assert bad_file.status_code == 400
+    assert await db_session.scalar(
+        select(Report).where(Report.description == "Limping near the park")
+    ) is None
+    assert list(temp_upload_dir.iterdir()) == []
+
+
+async def test_report_upload_rejects_mismatched_image_signature(
+    ordinary_user_client, db_session, temp_upload_dir, monkeypatch
+):
+    storage = importlib.import_module("app.utilities.save_image")
+    monkeypatch.setattr(storage, "UPLOAD_DIR", temp_upload_dir)
+    response = await ordinary_user_client.post(
+        "/api/v1/reports/create",
+        data=report_form(),
+        files={"image": ("fake.png", b"not a PNG", "image/png")},
+    )
+    assert response.status_code == 400
     assert await db_session.scalar(
         select(Report).where(Report.description == "Limping near the park")
     ) is None

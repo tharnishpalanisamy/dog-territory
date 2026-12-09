@@ -62,3 +62,6 @@ class KnowledgeChunk(Base):
         ),
         nullable=False,
     )
+
+
+    

@@ -16,7 +16,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import api from "../../lib/api";
+import api, { resolveUploadUrl } from "../../lib/api";
 
 const UPDATES_PER_PAGE = 5;
 
@@ -443,7 +443,7 @@ export default function AssignmentDetailsPage() {
                   <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{label(medicalRequest.issue_type)}</span><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${medicalRequest.severity === "critical" ? "bg-red-100 text-red-800" : "bg-amber-50 text-amber-800"}`}>{label(medicalRequest.severity)}</span><span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">{label(medicalRequest.status)}</span></div>
                   <p className="whitespace-pre-wrap text-slate-600">{medicalRequest.description}</p><p className="text-xs text-slate-400">Submitted {date(medicalRequest.created_at)}</p>
                   {medicalRequest.review_notes && <p className="rounded-lg bg-slate-50 p-3 text-slate-600"><strong>Review notes: </strong>{medicalRequest.review_notes}</p>}
-                  {medicalRequest.image_references.map((image) => <a className="mr-3 text-indigo-600 underline" key={image} href={image.startsWith("/") ? `${window.location.protocol}//${window.location.hostname}:8000${image}` : image} target="_blank" rel="noreferrer">View image</a>)}
+                  {medicalRequest.image_references.map((image) => <a className="mr-3 text-indigo-600 underline" key={image} href={resolveUploadUrl(image)} target="_blank" rel="noreferrer">View image</a>)}
                   {medicalRequest.medical_assignment_id && <p className="font-medium text-emerald-700">Medical assignment #{medicalRequest.medical_assignment_id} created</p>}
                 </div> : <p className="mt-4 text-sm text-slate-500">No medical assistance request has been submitted.</p>}
                 {showMedicalForm && <form onSubmit={(event) => void submitMedicalRequest(event)} className="mt-4 space-y-3 border-t border-slate-100 pt-4">
