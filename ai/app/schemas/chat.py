@@ -8,9 +8,12 @@ class ChatRequest(BaseModel):
 class ChatSource(BaseModel):
     document: str
     category: str
+    page: int | None = None
+    chunk_id: str
+    relevance: float = Field(ge=0.0, le=1.0)
 
 
 class ChatResponse(BaseModel):
     response: str
     model: str
-    sources: list[ChatSource] = []
+    sources: list[ChatSource] = Field(default_factory=list)
