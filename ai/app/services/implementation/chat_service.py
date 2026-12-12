@@ -48,13 +48,10 @@ class ChatService:
         )
         answer = await self.llm_provider.generate_response(prompt)
 
+        # Keep this list in the same order as [Source N] blocks in ContextBuilder.
         sources = []
-        seen_sources: set[tuple[str, str, int | None]] = set()
-
-        for chunk, distance in retrieved_chunks:
+        for index, (chunk, distance) in enumerate(retrieved_chunks, start=1):
             metadata = chunk.chunk_metadata or {}
-            source = str(metadata.get("source", "Unknown source"))
-            category = str(metadata.get("category", "General"))
             page = metadata.get("page_number") or metadata.get("page")
             if page is not None:
                 try:
@@ -62,18 +59,17 @@ class ChatService:
                 except (TypeError, ValueError):
                     page = None
 
-            key = (source, category, page)
-            if key in seen_sources:
-                continue
-            seen_sources.add(key)
-
             sources.append(
                 {
-                    "document": source,
-                    "category": category,
+                    "source_id": f"Source {index}",
+                    "document": str(metadata.get("source", "Unknown source")),
+                    "category": str(metadata.get("category", "General")),
                     "page": page,
                     "chunk_id": str(chunk.id),
-                    "relevance": round(max(0.0, 1.0 - float(distance)), 4),
+                    "relevance": round(
+                        min(1.0, max(0.0, 1.0 - float(distance))),
+                        4,
+                    ),
                 }
             )
 
