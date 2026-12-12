@@ -2,6 +2,8 @@ from typing import Protocol
 
 
 class EmbeddingProvider(Protocol):
+    model: str
+
     async def embed_documents(
         self,
         texts: list[str],

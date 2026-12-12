@@ -3,6 +3,12 @@ from app.rag.document import Document
 
 class RecursiveCharacterChunker:
     def __init__(self, chunk_size: int = 1000, chunk_overlap: int = 150):
+
+        if not isinstance(chunk_size, int) or isinstance(chunk_size, bool):
+            raise TypeError("chunk_size must be an integer")
+
+        if not isinstance(chunk_overlap, int) or isinstance(chunk_overlap, bool):
+            raise TypeError("chunk_overlap must be an integer")
         if chunk_size <= 0:
             raise ValueError("chunk_size must be positive")
 
@@ -27,10 +33,7 @@ class RecursiveCharacterChunker:
             return [text]
 
         if not separators:
-            return [
-                text[i : i + self.chunk_size]
-                for i in range(0, len(text), self.chunk_size)
-            ]
+            return [text]
 
         separator = separators[0]
         remaining_separators = separators[1:]
@@ -68,37 +71,36 @@ class RecursiveCharacterChunker:
                 )
         return result
 
-    def _merge_splits(
-        self,
-        splits: list[str],
-    ) -> list[str]:
-
+    def _merge_splits(self, splits: list[str]) -> list[str]:
         chunks = []
-        current = ""
+        current = []
 
         for split in splits:
             if len(split) > self.chunk_size:
                 raise ValueError("Split exceeds chunk_size")
 
-            candidate = current + split
+            candidate = "".join(current) + split
 
             if current and len(candidate) > self.chunk_size:
-                chunks.append(current.strip())
+                chunk = "".join(current).strip()
 
-                overlap = (
-                    current[-self.chunk_overlap :] if self.chunk_overlap else ""
-                )  # because current[-0:] returns the entire string
+                if chunk:
+                    chunks.append(chunk)
 
-                available = self.chunk_size - len(split)
-                overlap = overlap[-available:] if available else ""
+                # Retain previous splits for overlap.
+                while current and len("".join(current)) > self.chunk_overlap:
+                    current.pop(0)
 
-                current = overlap + split
+                # Remove more splits if necessary to fit incoming split.
+                while current and len("".join(current)) + len(split) > self.chunk_size:
+                    current.pop(0)
 
-            else:
-                current = candidate
+            current.append(split)
 
-        if current.strip():
-            chunks.append(current.strip())
+        final_chunk = "".join(current).strip()
+
+        if final_chunk:
+            chunks.append(final_chunk)
 
         return chunks
 
@@ -111,14 +113,16 @@ class RecursiveCharacterChunker:
         text_chunks = self._merge_splits(splits)
 
         documents = []
+        document_id = document.metadata.get("document_id")
+
+        if not document_id:
+            raise ValueError("Document must have a document_id")
 
         for index, chunk in enumerate(text_chunks):
             metadata = {
                 **document.metadata,
                 "chunk_index": index,
-                "chunk_id": (
-                    f"{document.metadata.get('document_id', 'unknown')}::chunk-{index}"
-                ),
+                "chunk_id": f"{document_id}::chunk-{index}",
             }
             doc = Document(content=chunk, metadata=metadata)
             documents.append(doc)

@@ -55,6 +55,11 @@ class KnowledgeIngestionService:
 
             embeddings = await self.embedding_provider.embed_documents(texts)
 
+            if len(embeddings) != len(chunks):
+                raise ValueError(
+                    f"Embedding count mismatch for document {document.metadata['document_id']}"
+                )
+
             prepared_documents.append(
                 PreparedKnowledgeDocument(
                     document_id=document_id,

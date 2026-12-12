@@ -20,7 +20,7 @@ class ContextBuilder:
             )
 
             context_parts.append(
-f"""    
+                f"""    
 [Document {index}] 
 Source:{source} 
 Category:{category} 
@@ -29,4 +29,4 @@ Content:
 """
             )
 
-            return "\n".join(context_parts)  
+        return "\n".join(context_parts)

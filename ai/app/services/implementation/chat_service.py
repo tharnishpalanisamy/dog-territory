@@ -17,7 +17,7 @@ class ChatService:
         self.context_builder = context_builder
         self.prompt_builder = prompt_builder
 
-    async def chat(self, message: str) -> str:
+    async def chat(self, message: str) -> dict:
         retrieved_chunks = await self.retriever.retrieve(message)
 
         if not retrieved_chunks:
