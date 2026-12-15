@@ -16,3 +16,13 @@ class KnowledgeChunkRepositoryProtocol(Protocol):
         self,
         document_id: UUID,
     ) -> list[KnowledgeChunk]: ...
+
+    async def search_similar(
+        self,
+        query_embedding: list[float],
+        limit: int = 5,
+    ) -> list[tuple[KnowledgeChunk, float]]: ...
+
+    async def search_text(
+        self, query: str, limit: int = 5
+    ) -> list[tuple[KnowledgeChunk, float]]: ...

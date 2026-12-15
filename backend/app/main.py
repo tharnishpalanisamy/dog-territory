@@ -1,9 +1,9 @@
 import logging
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from pathlib import Path
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
@@ -22,14 +22,21 @@ origins = setting.CORS_ORIGINS
 
 
 api = FastAPI()
+
+
 @api.get("/health", tags=["health"])
 async def health_check():
     return {"status": "ok"}
 
+
 Path("uploads/images").mkdir(parents=True, exist_ok=True)
 Path("uploads/dog_creation").mkdir(parents=True, exist_ok=True)
 api.mount("/uploads/images", StaticFiles(directory="uploads/images"), name="images")
-api.mount("/uploads/dog_creation", StaticFiles(directory="uploads/dog_creation"), name="dog-creation-uploads")
+api.mount(
+    "/uploads/dog_creation",
+    StaticFiles(directory="uploads/dog_creation"),
+    name="dog-creation-uploads",
+)
 api.state.limiter = limiter
 
 api.add_exception_handler(
@@ -49,6 +56,6 @@ api.add_middleware(
     allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"]
+    allow_headers=["*"],
 )
 app = api
