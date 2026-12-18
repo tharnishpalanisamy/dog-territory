@@ -31,7 +31,7 @@ async def evaluate_retrieval(
         "fts": [],
         "hybrid": [],
     }
-
+    query_results = []
     for example in dataset:
         if not example.relevant_chunk_ids:
             raise ValueError(f"No relevant chunks for query: {example.query}")
@@ -63,7 +63,15 @@ async def evaluate_retrieval(
         strategies["vector"].append((vector_ids, relevant_ids))
         strategies["fts"].append((fts_ids, relevant_ids))
         strategies["hybrid"].append((hybrid_ids, relevant_ids))
-
+        query_results.append(
+            {
+                "query": example.query,
+                "vector": vector_ids[:metric_k],
+                "fts": fts_ids[:metric_k],
+                "hybrid": hybrid_ids[:metric_k],
+                "relevant_ids": list(relevant_ids),
+            }
+        )
     # Calculate metrics after evaluating every query.
     report = {}
 
@@ -100,5 +108,6 @@ async def evaluate_retrieval(
             "recall_at_k": sum(recall_scores) / len(results),
             "mrr": mrr,
         }
+        report["_query_details"] = query_results
 
     return report

@@ -43,6 +43,7 @@ def get_chat_service(
     retriever = KnowledgeRetriever(
         embedding_provider=request.app.state.embedding_provider,
         repository=KnowledgeChunkRepository(db),
+        strategy='vector'
     )
 
     return ChatService(
