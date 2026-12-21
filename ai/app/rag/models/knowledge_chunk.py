@@ -1,3 +1,4 @@
+from uuid import UUID as PyUUID
 from uuid import uuid4
 
 from app.database import Base
@@ -16,14 +17,21 @@ class KnowledgeChunk(Base):
             "search_vector",
             postgresql_using="gin",
         ),
+        Index(
+            "ix_knowledge_chunks_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_with={"m": 16, "ef_construction": 64},
+            postgresql_ops={"embedding": "vector_cosine_ops"},
+        ),
     )
-    id: Mapped[UUID] = mapped_column(
+    id: Mapped[PyUUID] = mapped_column(
         UUID(as_uuid=True),
         primary_key=True,
         default=uuid4,
     )
 
-    document_id: Mapped[UUID] = mapped_column(
+    document_id: Mapped[PyUUID] = mapped_column(
         UUID(as_uuid=True),
         nullable=False,
         index=True,
@@ -62,6 +70,3 @@ class KnowledgeChunk(Base):
         ),
         nullable=False,
     )
-
-
-    
