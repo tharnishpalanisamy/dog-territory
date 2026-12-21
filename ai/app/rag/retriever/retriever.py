@@ -39,10 +39,16 @@ class KnowledgeRetriever:
             limit=top_k,
         )
 
+        relevant_vector_results = [
+            (chunk, distance)
+            for chunk, distance in vector_results
+            if distance <= self.MAX_COSINE_DISTANCE
+        ]
+
         if self.strategy == "vector":
             return [
                 (chunk, distance)
-                for chunk, distance in vector_results
+                for chunk, distance in relevant_vector_results
                 if distance <= self.MAX_COSINE_DISTANCE
             ]
 
