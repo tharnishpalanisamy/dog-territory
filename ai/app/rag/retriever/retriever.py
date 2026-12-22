@@ -49,7 +49,6 @@ class KnowledgeRetriever:
             return [
                 (chunk, distance)
                 for chunk, distance in relevant_vector_results
-                if distance <= self.MAX_COSINE_DISTANCE
             ]
 
         text_results = await self.repository.search_text(

@@ -8,7 +8,7 @@ class ContextBuilder:
 
         context_parts = []
 
-        for index, (chunk, distance) in enumerate(retrieved_chunks, start=1):
+        for index, (chunk, score) in enumerate(retrieved_chunks, start=1):
             source = chunk.chunk_metadata.get(
                 "source",
                 "Unknown source",

@@ -1,5 +1,6 @@
 from uuid import UUID
 
+from app.core import settings
 from app.rag import Document
 from app.rag.models import KnowledgeChunk
 from sqlalchemy import delete, func, select
@@ -29,8 +30,10 @@ class KnowledgeChunkRepository:
                 raise ValueError("Chunk count and embedding count do not match")
 
             for chunk, embedding in zip(chunks, embeddings):
-                if len(embedding) != 768:
-                    raise ValueError("Embedding must contain exactly 768 dimensions")
+                if len(embedding) != settings.embedding_dimensions:
+                    raise ValueError(
+                        f"Embedding must contain exactly {settings.embedding_dimensions} dimensions"
+                    )
 
                 records.append(
                     KnowledgeChunk(
@@ -73,8 +76,10 @@ class KnowledgeChunkRepository:
         query_embedding: list[float],
         limit: int = 5,
     ) -> list[tuple[KnowledgeChunk, float]]:
-        if len(query_embedding) != 768:
-            raise ValueError("Query embedding must have 768 dimensions")
+        if len(query_embedding) != settings.embedding_dimensions:
+            raise ValueError(
+                f"Query embedding must have {settings.embedding_dimensions} dimensions"
+            )
 
         if limit <= 0:
             raise ValueError("Limit must be positive")
@@ -97,7 +102,7 @@ class KnowledgeChunkRepository:
 
     async def search_text(
         self, query: str, limit: int = 5
-    )  -> list[tuple[KnowledgeChunk, float]]:
+    ) -> list[tuple[KnowledgeChunk, float]]:
         if not query or not query.strip():
             raise ValueError("Search Query cannot be empty")
         if limit <= 0:
