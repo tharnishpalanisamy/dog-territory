@@ -5,7 +5,7 @@ from app.dependencies import get_chat_service
 from app.schemas.chat import ChatRequest, ChatResponse
 from app.services.implementation import ChatService
 from fastapi import APIRouter, Depends, Request
-
+ 
 router = APIRouter(
     prefix="/chat",
     tags=["Chat"],

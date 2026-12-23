@@ -43,8 +43,9 @@ class Settings(BaseSettings):
     LOG_SQL: bool = False
     ENABLE_STARTUP_MIGRATIONS: bool = True
 
-    def __init__(self) -> None:
-        super().__init__()
+    # ai service
+    AI_SERVICE_BASE_URL: str
+    AI_SERVICE_TIMEOUT: float = 90.0
 
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,

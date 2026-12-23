@@ -108,6 +108,6 @@ async def evaluate_retrieval(
             "recall_at_k": sum(recall_scores) / len(results),
             "mrr": mrr,
         }
-        report["_query_details"] = query_results
+    report["_query_details"] = query_results
 
     return report

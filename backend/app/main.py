@@ -1,6 +1,8 @@
 import logging
+from contextlib import asynccontextmanager
 from pathlib import Path
 
+import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -18,10 +20,28 @@ logger = logging.getLogger(__name__)
 
 setup_logging()
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    app.state.ai_client = httpx.AsyncClient(
+        base_url=setting.AI_SERVICE_BASE_URL,
+        timeout=httpx.Timeout(
+            setting.AI_SERVICE_TIMEOUT,
+            connect=5.0,
+        ),
+    )
+
+    try:
+        yield
+    finally:
+        await app.state.ai_client.aclose()
+
+
 origins = setting.CORS_ORIGINS
 
 
-api = FastAPI()
+api = FastAPI(lifespan=lifespan)
 
 
 @api.get("/health", tags=["health"])

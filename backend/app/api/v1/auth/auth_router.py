@@ -10,14 +10,12 @@ from app.models import User
 from app.schemas import (
     ForgotPasswordRequest,
     LoginUserResponse,
+    ResetPasswordRequest,
     UserCreate,
     UserLogin,
     UserRefreshTokenResponse,
     UserResponse,
     VerifyResetOTPRequest,
-    VerifyResetOTPResponse,
-    ResetPasswordRequest,
-    MessageResponse,
 )
 from app.services.protocol import AuthServiceProtocol, PasswordResetServiceProtocol
 from app.utilities import clear_refresh_cookie, set_refresh_cookie

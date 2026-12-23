@@ -1,10 +1,9 @@
 from datetime import UTC, datetime, timedelta
 
 import jwt
-from sqlalchemy import func, select
-
 from app.core import UserRole
 from app.models import User
+from sqlalchemy import func, select
 
 
 async def test_signup_persists_hashed_password_and_duplicate_is_rejected(
@@ -25,9 +24,12 @@ async def test_signup_persists_hashed_password_and_duplicate_is_rejected(
 
     duplicate = await app_client.post("/api/v1/auth/signup", json=payload)
     assert duplicate.status_code == 409
-    assert await db_session.scalar(
-        select(func.count()).select_from(User).where(User.email == payload["email"])
-    ) == 1
+    assert (
+        await db_session.scalar(
+            select(func.count()).select_from(User).where(User.email == payload["email"])
+        )
+        == 1
+    )
 
 
 async def test_invalid_signup_and_login_credentials_do_not_create_users(
@@ -43,9 +45,14 @@ async def test_invalid_signup_and_login_credentials_do_not_create_users(
         json={"email": "nobody@example.com", "password": "wrong"},
     )
     assert bad_login.status_code == 401
-    assert await db_session.scalar(
-        select(func.count()).select_from(User).where(User.email == "nobody@example.com")
-    ) == 0
+    assert (
+        await db_session.scalar(
+            select(func.count())
+            .select_from(User)
+            .where(User.email == "nobody@example.com")
+        )
+        == 0
+    )
 
 
 async def test_application_commit_remains_inside_outer_test_transaction(
@@ -90,10 +97,14 @@ async def test_refresh_rotates_tokens_and_logout_revokes_the_active_token(app_cl
     new_refresh = rotated.json()["refresh_token"]
     assert new_refresh != old_refresh
     assert (
-        await app_client.post("/api/v1/auth/logout", json={"refresh_token": new_refresh})
+        await app_client.post(
+            "/api/v1/auth/logout", json={"refresh_token": new_refresh}
+        )
     ).status_code == 204
     assert (
-        await app_client.post("/api/v1/auth/refresh", json={"refresh_token": new_refresh})
+        await app_client.post(
+            "/api/v1/auth/refresh", json={"refresh_token": new_refresh}
+        )
     ).status_code == 401
 
 
