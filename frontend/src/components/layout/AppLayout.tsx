@@ -5,6 +5,7 @@ import { useAuth } from "../../hooks/useAuth";
 import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
 import LocationOnboarding from "../ui/LocationOnboarding";
+import ChatbotWidget from "../chatbot/ChatbotWidget";
 
 type UserRole = "ADMIN" | "VOLUNTEER" | "VETERINARIAN" | "USER";
 
@@ -96,6 +97,7 @@ export default function AppLayout({
         </main>
 
       </div>
+      <ChatbotWidget />
     </div>
   );
 }
