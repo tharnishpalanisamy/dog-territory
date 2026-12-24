@@ -1,0 +1,80 @@
+{
+  "collection": "dog_territory_batch_1",
+  "version": "1.0",
+  "created": "2026-12-24",
+  "document_count": 12,
+  "documents": [
+    {
+      "file": "canine_health_overview.md",
+      "document_id": "DT-VET-001",
+      "title": "Canine Health Overview",
+      "status": "review_required"
+    },
+    {
+      "file": "common_canine_diseases.md",
+      "document_id": "DT-VET-002",
+      "title": "Common Canine Diseases: Recognition and Veterinary Referral",
+      "status": "review_required"
+    },
+    {
+      "file": "rabies_in_dogs.md",
+      "document_id": "DT-VET-003",
+      "title": "Rabies in Dogs: Animal Health, Public Health and Response",
+      "status": "review_required"
+    },
+    {
+      "file": "canine_vaccination.md",
+      "document_id": "DT-VET-004",
+      "title": "Canine Vaccination: Principles and Programme Guidance",
+      "status": "review_required"
+    },
+    {
+      "file": "veterinary_first_aid.md",
+      "document_id": "DT-VET-005",
+      "title": "Veterinary First Aid for Dogs: Safe Initial Response",
+      "status": "review_required"
+    },
+    {
+      "file": "animal_birth_control_rules_2023.md",
+      "document_id": "DT-LAW-001",
+      "title": "Animal Birth Control Rules, 2023: India",
+      "status": "legal_review_required"
+    },
+    {
+      "file": "abc_programme_implementation.md",
+      "document_id": "DT-MGMT-001",
+      "title": "Implementing an Animal Birth Control Programme in India",
+      "status": "review_required"
+    },
+    {
+      "file": "street_dog_population_management.md",
+      "document_id": "DT-MGMT-002",
+      "title": "Street Dog Population Management: Evidence-Informed Framework",
+      "status": "review_required"
+    },
+    {
+      "file": "prevention_of_cruelty_to_animals_act.md",
+      "document_id": "DT-LAW-002",
+      "title": "Prevention of Cruelty to Animals Act, 1960: Overview",
+      "status": "legal_review_required"
+    },
+    {
+      "file": "awbi_roles_and_responsibilities.md",
+      "document_id": "DT-LAW-003",
+      "title": "Animal Welfare Board of India: Mandate, Roles and Responsibilities",
+      "status": "review_required"
+    },
+    {
+      "file": "injured_dog_rescue.md",
+      "document_id": "DT-RESCUE-001",
+      "title": "Injured Street Dog Rescue: Safe and Humane Response",
+      "status": "review_required"
+    },
+    {
+      "file": "dog_bite_incident_response.md",
+      "document_id": "DT-RESCUE-002",
+      "title": "Dog Bite Incident Response: Human Medical Care and Animal Follow-up",
+      "status": "review_required"
+    }
+  ]
+}

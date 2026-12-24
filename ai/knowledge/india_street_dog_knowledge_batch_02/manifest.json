@@ -1,0 +1,94 @@
+{
+  "batch_id": "dog_territory_india_knowledge_batch_02",
+  "batch_version": "1.0",
+  "created_date": "2026-12-24",
+  "root_folder": "india_street_dog_knowledge_batch_02",
+  "document_count": 14,
+  "documents": [
+    {
+      "path": "veterinary/puppy_and_neonatal_care.md",
+      "document_id": "IN-SD-VET-013",
+      "title": "Puppy and Neonatal Care for Community Dogs",
+      "review_status": "review_required"
+    },
+    {
+      "path": "veterinary/ectoparasites_ticks_fleas_mange.md",
+      "document_id": "IN-SD-VET-014",
+      "title": "Ticks, Fleas, Lice and Mange in Dogs",
+      "review_status": "review_required"
+    },
+    {
+      "path": "veterinary/internal_parasites_and_deworming.md",
+      "document_id": "IN-SD-VET-015",
+      "title": "Intestinal Parasites and Veterinary-Led Deworming",
+      "review_status": "review_required"
+    },
+    {
+      "path": "veterinary/recognising_dehydration_heat_stress_and_shock.md",
+      "document_id": "IN-SD-VET-016",
+      "title": "Recognising Dehydration, Heat Stress and Shock",
+      "review_status": "review_required"
+    },
+    {
+      "path": "animal_birth_control/abc_preoperative_assessment_and_eligibility.md",
+      "document_id": "IN-SD-ABC-008",
+      "title": "Pre-operative Assessment and Eligibility in ABC Programmes",
+      "review_status": "legal_review_required"
+    },
+    {
+      "path": "animal_birth_control/abc_postoperative_care_and_release.md",
+      "document_id": "IN-SD-ABC-009",
+      "title": "Post-operative Care, Recovery and Release in ABC Programmes",
+      "review_status": "legal_review_required"
+    },
+    {
+      "path": "animal_birth_control/humane_capture_and_transport.md",
+      "document_id": "IN-SD-ABC-010",
+      "title": "Humane Capture, Restraint and Transport of Community Dogs",
+      "review_status": "legal_review_required"
+    },
+    {
+      "path": "population_management/community_dog_population_survey.md",
+      "document_id": "IN-SD-POP-004",
+      "title": "Community Dog Population Surveys and Baseline Mapping",
+      "review_status": "review_required"
+    },
+    {
+      "path": "population_management/humane_community_dog_management.md",
+      "document_id": "IN-SD-POP-005",
+      "title": "Humane Community Dog Management: Integrated Local Approach",
+      "review_status": "review_required"
+    },
+    {
+      "path": "community_guidance/community_dog_feeding_and_water.md",
+      "document_id": "IN-SD-COM-001",
+      "title": "Safe and Hygienic Feeding and Water for Community Dogs",
+      "review_status": "legal_review_required"
+    },
+    {
+      "path": "community_guidance/community_conflict_reporting_and_resolution.md",
+      "document_id": "IN-SD-COM-002",
+      "title": "Community Conflict Reporting and Resolution Around Street Dogs",
+      "review_status": "review_required"
+    },
+    {
+      "path": "animal_behaviour/canine_body_language_and_safe_distance.md",
+      "document_id": "IN-SD-BEH-001",
+      "title": "Canine Body Language and Safe Distance for Community Volunteers",
+      "review_status": "review_required"
+    },
+    {
+      "path": "animal_behaviour/dog_bite_prevention_and_child_safety.md",
+      "document_id": "IN-SD-BEH-002",
+      "title": "Dog Bite Prevention and Child Safety in Shared Spaces",
+      "review_status": "review_required"
+    },
+    {
+      "path": "dog_territory_operations/dog_health_case_followup_and_data_quality.md",
+      "document_id": "IN-DT-OPS-001",
+      "title": "Dog Health Case Follow-up and Data Quality Standards",
+      "review_status": "internal_review_required"
+    }
+  ],
+  "ingestion_note": "Additive batch. Do not re-ingest Batch 1. Review documents and verify sources before production use."
+}

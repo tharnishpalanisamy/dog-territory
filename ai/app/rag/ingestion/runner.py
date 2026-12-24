@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 
 async def run_ingestion():
 
-    knowledge_directory = Path("knowledge")
+    knowledge_directory = Path("knowledge/india_street_dog_knowledge_batch_04")
 
     try:
         async with AsyncSessionLocal() as session:

@@ -1,0 +1,81 @@
+{
+  "batch_id": "dog_territory_india_knowledge_batch_03",
+  "batch_version": "1.1",
+  "created_date": "2026-12-24",
+  "root_folder": "india_street_dog_knowledge_batch_03",
+  "document_count": 12,
+  "documents": [
+    {
+      "path": "animal_welfare/animal_welfare_principles_for_community_dogs.md",
+      "document_id": "IN-SD-WEL-001",
+      "title": "Animal Welfare Principles for Community Dog Programmes",
+      "review_status": "review_required"
+    },
+    {
+      "path": "animal_welfare/temporary_shelter_and_foster_care_standards.md",
+      "document_id": "IN-SD-WEL-002",
+      "title": "Temporary Shelter and Foster Care for Rescued Community Dogs",
+      "review_status": "review_required"
+    },
+    {
+      "path": "laws_and_regulations/abc_rules_current_compliance_checklist.md",
+      "document_id": "IN-SD-LAW-013",
+      "title": "ABC Programme Legal Compliance Checklist for Indian Local Authorities",
+      "review_status": "legal_review_required"
+    },
+    {
+      "path": "laws_and_regulations/institutional_premises_community_dog_compliance.md",
+      "document_id": "IN-SD-LAW-016",
+      "title": "Community Dogs in Institutional Premises: Compliance and Safety Framework",
+      "review_status": "legal_review_required"
+    },
+    {
+      "path": "laws_and_regulations/reporting_animal_cruelty_and_preserving_evidence.md",
+      "document_id": "IN-SD-LAW-015",
+      "title": "Reporting Suspected Animal Cruelty and Preserving Evidence Safely",
+      "review_status": "legal_review_required"
+    },
+    {
+      "path": "laws_and_regulations/tamil_nadu_local_authority_and_reporting_pathways.md",
+      "document_id": "IN-SD-LAW-014",
+      "title": "Tamil Nadu Local Authority Coordination and Animal Welfare Reporting",
+      "review_status": "legal_review_required"
+    },
+    {
+      "path": "rescue_and_emergency/disaster_preparedness_for_community_dogs.md",
+      "document_id": "IN-SD-RES-016",
+      "title": "Disaster Preparedness and Community Dog Welfare",
+      "review_status": "review_required"
+    },
+    {
+      "path": "rescue_and_emergency/road_accident_and_trauma_response.md",
+      "document_id": "IN-SD-RES-013",
+      "title": "Road Accident and Major Trauma Response for Community Dogs",
+      "review_status": "review_required"
+    },
+    {
+      "path": "rescue_and_emergency/suspected_rabies_dog_public_safety.md",
+      "document_id": "IN-SD-RES-014",
+      "title": "Suspected Rabies in a Dog: Public Safety and Veterinary Escalation",
+      "review_status": "review_required"
+    },
+    {
+      "path": "rescue_and_emergency/trapped_or_entangled_dog_rescue.md",
+      "document_id": "IN-SD-RES-015",
+      "title": "Trapped, Entangled or Confined Dog: Safe Rescue Escalation",
+      "review_status": "review_required"
+    },
+    {
+      "path": "volunteer_guidelines/hygiene_biosecurity_and_zoonotic_risk.md",
+      "document_id": "IN-SD-VOL-002",
+      "title": "Volunteer Hygiene, Biosecurity and Zoonotic Risk Reduction",
+      "review_status": "review_required"
+    },
+    {
+      "path": "volunteer_guidelines/volunteer_roles_training_and_boundaries.md",
+      "document_id": "IN-SD-VOL-001",
+      "title": "Community Dog Volunteer Roles, Training and Safety Boundaries",
+      "review_status": "review_required"
+    }
+  ]
+}

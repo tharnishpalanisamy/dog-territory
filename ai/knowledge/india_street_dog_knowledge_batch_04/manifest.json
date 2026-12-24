@@ -1,0 +1,63 @@
+{
+  "batch_id": "dog_territory_india_knowledge_batch_04",
+  "batch_version": "1.0",
+  "created_date": "2026-12-24",
+  "root_folder": "india_street_dog_knowledge_batch_04",
+  "document_count": 9,
+  "documents": [
+    {
+      "path": "veterinary/canine_nutrition_and_body_condition.md",
+      "document_id": "IN-SD-VET-017",
+      "title": "Canine Nutrition, Feeding Quality and Body Condition",
+      "review_status": "review_required"
+    },
+    {
+      "path": "veterinary/senior_dog_care_and_chronic_conditions.md",
+      "document_id": "IN-SD-VET-018",
+      "title": "Senior Community Dog Care and Chronic Health Concerns",
+      "review_status": "review_required"
+    },
+    {
+      "path": "veterinary/reproductive_health_pregnancy_and_lactation.md",
+      "document_id": "IN-SD-VET-019",
+      "title": "Reproductive Health, Pregnancy and Lactation in Community Dogs",
+      "review_status": "review_required"
+    },
+    {
+      "path": "veterinary/respiratory_and_gastrointestinal_emergency_signs.md",
+      "document_id": "IN-SD-VET-020",
+      "title": "Respiratory and Gastrointestinal Emergency Signs in Dogs",
+      "review_status": "review_required"
+    },
+    {
+      "path": "population_management/rabies_vaccination_campaign_planning.md",
+      "document_id": "IN-SD-POP-006",
+      "title": "Planning and Monitoring Community Dog Rabies Vaccination Campaigns",
+      "review_status": "review_required"
+    },
+    {
+      "path": "population_management/dog_population_programme_monitoring_and_indicators.md",
+      "document_id": "IN-SD-POP-007",
+      "title": "Monitoring and Evaluation Indicators for Community Dog Programmes",
+      "review_status": "review_required"
+    },
+    {
+      "path": "community_guidance/lost_found_and_reunification_of_dogs.md",
+      "document_id": "IN-SD-COM-003",
+      "title": "Lost, Found and Reunification Support for Dogs",
+      "review_status": "review_required"
+    },
+    {
+      "path": "community_guidance/adoption_and_responsible_rehoming.md",
+      "document_id": "IN-SD-COM-004",
+      "title": "Adoption and Responsible Rehoming of Dogs",
+      "review_status": "review_required"
+    },
+    {
+      "path": "dog_territory_operations/rag_knowledge_source_quality_and_answer_policy.md",
+      "document_id": "IN-DT-OPS-002",
+      "title": "Dog Territory Knowledge Source Quality and AI Answer Policy",
+      "review_status": "internal_review_required"
+    }
+  ]
+}
