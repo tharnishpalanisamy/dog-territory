@@ -9,20 +9,22 @@ export function useChat() {
   const pending = useRef(false);
 
   const sendMessage = useCallback(async (rawText: string, retryId?: string) => {
-    const text = rawText.trim().slice(0, 10000);
+    const text = rawText.trim().slice(0, 4000);
     if (!text || pending.current) return;
     pending.current = true;
     setIsLoading(true);
     let userId = retryId;
     if (retryId) {
-      setMessages((current) => current.map((message) => message.id === retryId ? { ...message, error: false } : message));
+      // Remove the failed assistant response immediately. Keeping it with
+      // `error: false` leaves the stale failure text visible during retry.
+      setMessages((current) => current.filter((message) => message.id !== retryId));
     } else {
       userId = createMessageId();
       setMessages((current) => [...current, { id: userId!, role: "user", content: text, timestamp: new Date() }]);
     }
     try {
       const response = await chatService.sendMessage(text);
-      setMessages((current) => [...current.filter((message) => message.id !== userId || !message.error), {
+      setMessages((current) => [...current, {
         id: createMessageId(), role: "assistant", content: response.response, timestamp: new Date(), sources: response.sources ?? [],
       }]);
     } catch (error) {
