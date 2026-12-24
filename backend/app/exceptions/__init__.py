@@ -1,3 +1,8 @@
+from .ai_service import (
+    AIServiceBadResponseException,
+    AIServiceTimeoutException,
+    AIServiceUnavailableException,
+)
 from .dog import DogNotFoundException
 from .refresh_token import InvalidRefreshTokenException
 from .report import ReportNotFoundException
@@ -22,6 +27,9 @@ from .work_assignment import (
 )
 
 __all__ = [
+    "AIServiceBadResponseException",
+    "AIServiceTimeoutException",
+    "AIServiceUnavailableException",
     "AssignmentAlreadyClaimedException",
     "AssignmentNotFoundException",
     "AssignmentUpdateNotFoundException",

@@ -37,7 +37,6 @@ const navigation: Record<UserRole, NavItem[]> = {
     { label: "Volunteers", path: "/admin/volunteers", icon: Users },
     { label: "Veterinarians", path: "/admin/veterinarians", icon: Stethoscope },
     { label: "Clinics", path: "/admin/clinics", icon: Building2 },
-    { label: "Clinic Requests", path: "/admin/clinic-requests", icon: ClipboardList },
     { label: "Assignments", path: "/admin/assignments", icon: ClipboardList },
     { label: "Medical Requests", path: "/admin/medical-assistance-requests", icon: HeartPulse },
     { label: "Users", path: "/admin/users", icon: UserRound },

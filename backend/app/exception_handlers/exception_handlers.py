@@ -4,6 +4,9 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.exceptions import (
+    AIServiceBadResponseException,
+    AIServiceTimeoutException,
+    AIServiceUnavailableException,
     AssignmentAlreadyClaimedException,
     AssignmentNotFoundException,
     AssignmentUpdateNotFoundException,
@@ -209,6 +212,42 @@ def register_exception_handlers(app: FastAPI) -> None:
             content={
                 "detail": str(exc) or "You are not authorized to perform this action"
             },
+        )
+
+    @app.exception_handler(AIServiceUnavailableException)
+    async def ai_service_unavailable_handler(
+        request: Request,
+        exc: AIServiceUnavailableException,
+    ) -> JSONResponse:
+        logger.error("AI service is unavailable")
+
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "AI service is temporarily unavailable"},
+        )
+
+    @app.exception_handler(AIServiceTimeoutException)
+    async def ai_service_timeout_handler(
+        request: Request,
+        exc: AIServiceTimeoutException,
+    ) -> JSONResponse:
+        logger.error("AI service request timed out")
+
+        return JSONResponse(
+            status_code=504,
+            content={"detail": "AI service request timed out"},
+        )
+
+    @app.exception_handler(AIServiceBadResponseException)
+    async def ai_service_bad_response_handler(
+        request: Request,
+        exc: AIServiceBadResponseException,
+    ) -> JSONResponse:
+        logger.error("AI service returned an invalid response")
+
+        return JSONResponse(
+            status_code=502,
+            content={"detail": "Invalid response received from AI service"},
         )
 
     @app.exception_handler(Exception)

@@ -1,4 +1,4 @@
-  import { Routes, Route } from "react-router-dom";
+  import { Routes, Route, Navigate } from "react-router-dom";
 
 import AppLayout from "../components/layout/AppLayout";
 
@@ -81,8 +81,9 @@ function AppRoutes() {
         <Route path="volunteers/:id" element={<VolunteerDetailsPage />} />
         <Route path="veterinarians" element={<AdminVeterinariansPage />} />
         <Route path="clinics" element={<AdminClinicsPage />} />
+        <Route path="clinics/requests" element={<AdminClinicRequestsPage />} />
         <Route path="clinics/:id" element={<AdminClinicsPage />} />
-        <Route path="clinic-requests" element={<AdminClinicRequestsPage />} />
+        <Route path="clinic-requests" element={<Navigate to="/admin/clinics/requests" replace />} />
         <Route path="assignments" element={<AdminAssignmentsPage />} />
         <Route path="medical-assistance-requests" element={<MedicalAssistanceRequestsPage />} />
         <Route path="users" element={<AdminUsersPage />} />

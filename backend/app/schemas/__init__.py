@@ -15,6 +15,7 @@ from .auth import (
     UserRefreshTokenResponse,
     UserResponse,
 )
+from .chat import ChatRequest, ChatResponse, ChatSource
 from .clinic import (
     ClinicAssignmentResponse,
     ClinicAssignmentUpdateResponse,
@@ -41,13 +42,18 @@ from .dog import (
     DogSummaryResponse,
     DogUpdate,
 )
-from .dog_vaccination import DogVaccinationCreate, DogVaccinationFilterParams, DogVaccinationResponse, DogVaccinationUpdate
 from .dog_creation import (
     DogCreationCollarUpdate,
     DogCreationImageOut,
     DogCreationOut,
     DogCreationReview,
     DogCreationSubmit,
+)
+from .dog_vaccination import (
+    DogVaccinationCreate,
+    DogVaccinationFilterParams,
+    DogVaccinationResponse,
+    DogVaccinationUpdate,
 )
 from .medical_assignment import (
     MedicalAssignmentCreate,
@@ -88,7 +94,6 @@ from .user import (
     UserPhoneNumberUpdate,
     UserProfileResponse,
     UserProfileUpdate,
-    UserResponse,
 )
 from .veterinarian import (
     VeterinarianApprovalUpdate,
@@ -98,7 +103,12 @@ from .veterinarian import (
     VeterinarianResponse,
     VeterinarianUpdate,
 )
-from .veterinary_record import VeterinaryRecordCreate, VeterinaryRecordUpdate, VeterinaryRecordFilterParams, VeterinaryRecordResponse
+from .veterinary_record import (
+    VeterinaryRecordCreate,
+    VeterinaryRecordFilterParams,
+    VeterinaryRecordResponse,
+    VeterinaryRecordUpdate,
+)
 from .volunteer import (
     VolunteerApprovalUpdate,
     VolunteerCreate,
@@ -128,6 +138,9 @@ __all__ = [
     "AssignmentUpdatePatch",
     "AssignmentUpdateResponse",
     "AvailableAssignmentFilterParams",
+    "ChatRequest",
+    "ChatResponse",
+    "ChatSource",
     "ClinicAdmissionCreate",
     "ClinicAssignmentResponse",
     "ClinicAssignmentUpdateResponse",

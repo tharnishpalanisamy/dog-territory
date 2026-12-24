@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Points to the backend/ directory
@@ -46,6 +47,7 @@ class Settings(BaseSettings):
     # ai service
     AI_SERVICE_BASE_URL: str
     AI_SERVICE_TIMEOUT: float = 90.0
+    AI_SERVICE_SECRET: SecretStr
 
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,
