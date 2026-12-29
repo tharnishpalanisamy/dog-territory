@@ -22,7 +22,7 @@ class GeminiProvider:
         self.async_client = self.client.aio
         self.model = settings.gemini_model
 
-    async def generate_response(self, prompt: str) -> str:
+    async def generate_response(self, prompt) -> str:
 
         try:
             async with asyncio.timeout(settings.gemini_timeout):

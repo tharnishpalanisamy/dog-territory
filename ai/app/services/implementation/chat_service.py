@@ -17,7 +17,7 @@ class ChatService:
         self.context_builder = context_builder
         self.prompt_builder = prompt_builder
 
-    async def chat(self, message: str) -> dict:
+    async def chat(self, message: str, history=None) -> dict:
         retrieved_chunks = await self.retriever.retrieve(message)
 
         if not retrieved_chunks:
@@ -45,6 +45,11 @@ class ChatService:
             context=context,
         )
 
-        result = await self.llm_provider.generate_response(prompt)
+        contents = [
+            {"role": "model" if item.role == "assistant" else "user", "parts": [{"text": item.content}]}
+            for item in (history or [])
+        ]
+        contents.append({"role": "user", "parts": [{"text": prompt}]})
+        result = await self.llm_provider.generate_response(contents)
 
         return {"response": result, "sources": sources}

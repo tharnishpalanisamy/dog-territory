@@ -7,5 +7,5 @@ class ChatService:
         self.ai_client = ai_client
 
     async def chat(self, chat_request: ChatRequest):
-        response = await self.ai_client.chat(chat_request.message)
+        response = await self.ai_client.chat(chat_request)
         return response

@@ -18,7 +18,7 @@ async def chat(
     _: Annotated[None, Depends(verify_internal_service)],
     service: Annotated[ChatService, Depends(get_chat_service)],
 ):
-    response = await service.chat(payload.message)
+    response = await service.chat(payload.message, payload.history)
 
     return ChatResponse(
         response=response["response"],

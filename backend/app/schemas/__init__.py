@@ -79,6 +79,7 @@ from .medical_assistance_request import (
     MedicalAssistanceRequestResponse,
     MedicalAssistanceReview,
 )
+from .message import MessageCreate, MessageFilters
 from .password_reset import (
     MessageResponse,
     ResetPasswordRequest,
@@ -197,6 +198,8 @@ __all__ = [
     "MedicalAssistanceRequestCreate",
     "MedicalAssistanceRequestResponse",
     "MedicalAssistanceReview",
+    "MessageCreate",
+    "MessageFilters",
     "MessageResponse",
     "RefreshTokenCreate",
     "RefreshTokenResponse",

@@ -11,7 +11,7 @@ class ConversationRepository:
         self.db = db
 
     async def create(self, conversation: Conversation) -> Conversation:
-        await self.db.add()
+        self.db.add(conversation)
         await self.db.flush()
         await self.db.refresh(conversation)
         return conversation
@@ -20,6 +20,7 @@ class ConversationRepository:
         query = (
             select(Conversation)
             .where(Conversation.user_id == user_id)
+            .order_by(Conversation.updated_at.desc())
             .limit(limit)
             .offset(skip)
         )
@@ -42,5 +43,4 @@ class ConversationRepository:
         result = await self.db.execute(
             delete(Conversation).where(Conversation.id == id)
         )
-        await self.db.commit()
         return result.rowcount > 0

@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     AI_SERVICE_BASE_URL: str
     AI_SERVICE_TIMEOUT: float = 90.0
     AI_SERVICE_SECRET: SecretStr
+    CHAT_HISTORY_LIMIT: int = 20
 
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,

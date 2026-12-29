@@ -16,12 +16,12 @@ class AIServiceClient:
     def __init__(self, client: httpx.AsyncClient):
         self.client = client
 
-    async def chat(self, message: str) -> dict:
+    async def chat(self, chat_request) -> dict:
 
         try:
             response = await self.client.post(
                 "/api/v1/chat/",
-                json={"message": message},
+                json=chat_request.model_dump(),
                 headers={
                     "X-Internal-Service-Token": setting.AI_SERVICE_SECRET.get_secret_value()
                 },

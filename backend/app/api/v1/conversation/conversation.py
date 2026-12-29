@@ -8,9 +8,11 @@ from app.schemas import (
     ConversationCreateResponse,
     ConversationFilters,
     ConversationUpdate,
+    MessageCreate,
+    MessageFilters,
 )
 from app.services.implementation import ConversationService
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
 
@@ -39,7 +41,7 @@ async def get_conversation(
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[ConversationService, Depends(get_conversation_service)],
 ):
-    return await service.get_conversation_by_id(conversation_id)
+    return await service.get_conversation_by_id(conversation_id, user)
 
 
 @router.patch("/{conversation_id}")
@@ -49,7 +51,7 @@ async def update_conversation(
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[ConversationService, Depends(get_conversation_service)],
 ):
-    return await service.update_conversation_by_id(conversation_id, payload)
+    return await service.update_conversation_by_id(conversation_id, payload, user)
 
 
 @router.delete("/{conversation_id}")
@@ -58,4 +60,35 @@ async def delete_conversation(
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[ConversationService, Depends(get_conversation_service)],
 ):
-    return await service.delete_conversation_by_id(conversation_id)
+    return await service.delete_conversation_by_id(conversation_id, user)
+
+
+@router.post("/{conversation_id}/chat")
+async def chat(
+    conversation_id: UUID,
+    payload: MessageCreate,
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[ConversationService, Depends(get_conversation_service)],
+):
+    return await service.create_message(conversation_id,payload, user)
+
+
+@router.get("/{conversation_id}/messages")
+async def get_conversation_messages(
+    conversation_id: UUID,
+    user: Annotated[User, Depends(get_current_user)],
+    filters: Annotated[MessageFilters, Depends()],
+    service: Annotated[ConversationService, Depends(get_conversation_service)],
+):
+    return await service.get_messages_by_conversation_id(conversation_id, user, filters)
+
+
+@router.delete("/{conversation_id}/messages/{message_id}")
+async def delete_conversation_message(
+    conversation_id: UUID,
+    message_id: UUID,
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[ConversationService, Depends(get_conversation_service)],
+):
+    await service.delete_message(conversation_id, message_id, user)
+    return Response(status_code=204)
