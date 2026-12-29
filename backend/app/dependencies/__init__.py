@@ -6,6 +6,10 @@ from .auth_dependency import (
 )
 from .chat_dependency import get_ai_client, get_chat_service, get_http_client
 from .clinic_dependency import get_clinic_service
+from .conversation_dependency import (
+    get_conversation_repository,
+    get_conversation_service,
+)
 from .dashboard_dependency import get_dashboard_repository, get_dashboard_service
 from .dog_dependency import get_dog_service
 from .dog_vaccination_dependency import get_dog_vaccination_service
@@ -46,6 +50,8 @@ __all__ = [
     "get_auth_service",
     "get_chat_service",
     "get_clinic_service",
+    "get_conversation_repository",
+    "get_conversation_service",
     "get_current_user",
     "get_dashboard_repository",
     "get_dashboard_service",

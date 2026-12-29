@@ -34,6 +34,12 @@ from .clinic import (
     ClinicVeterinarianResponse,
     VeterinarianClinicAssignment,
 )
+from .conversation import (
+    ConversationCreate,
+    ConversationCreateResponse,
+    ConversationFilters,
+    ConversationUpdate,
+)
 from .dog import (
     DogCreate,
     DogDetailResponse,
@@ -157,6 +163,10 @@ __all__ = [
     "ClinicStatistics",
     "ClinicUpdate",
     "ClinicVeterinarianResponse",
+    "ConversationCreate",
+    "ConversationCreateResponse",
+    "ConversationFilters",
+    "ConversationUpdate",
     "DogCreate",
     "DogCreationCollarUpdate",
     "DogCreationImageOut",

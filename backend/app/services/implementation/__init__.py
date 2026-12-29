@@ -1,6 +1,7 @@
 from .auth_service import AuthService
 from .chat_service import ChatService
 from .clinic_service import ClinicService
+from .conversation_service import ConversationService
 from .dashboard_service import DashboardService
 from .dog_service import DogService
 from .dog_vaccination_service import DogVaccinationService
@@ -22,6 +23,7 @@ __all__ = [
     "AuthService",
     "ChatService",
     "ClinicService",
+    "ConversationService",
     "DashboardService",
     "DogService",
     "DogVaccinationService",

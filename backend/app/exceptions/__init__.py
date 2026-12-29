@@ -3,6 +3,7 @@ from .ai_service import (
     AIServiceTimeoutException,
     AIServiceUnavailableException,
 )
+from .conversation import ConversationNotFound
 from .dog import DogNotFoundException
 from .refresh_token import InvalidRefreshTokenException
 from .report import ReportNotFoundException
@@ -35,6 +36,7 @@ __all__ = [
     "AssignmentUpdateNotFoundException",
     "ClinicInUseException",
     "ClinicNotFoundException",
+    "ConversationNotFound",
     "DogNotFoundException",
     "EmailAlreadyExists",
     "InvalidCredentialsException",

@@ -1,0 +1,61 @@
+from typing import Annotated
+from uuid import UUID
+
+from app.dependencies import get_conversation_service, get_current_user
+from app.models import User
+from app.schemas import (
+    ConversationCreate,
+    ConversationCreateResponse,
+    ConversationFilters,
+    ConversationUpdate,
+)
+from app.services.implementation import ConversationService
+from fastapi import APIRouter, Depends
+
+router = APIRouter(prefix="/conversations", tags=["Conversations"])
+
+
+@router.post("/", response_model=ConversationCreateResponse)
+async def create_conversation(
+    payload: ConversationCreate,
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[ConversationService, Depends(get_conversation_service)],
+):
+    return await service.create_conversation(payload, user)
+
+
+@router.get("/")
+async def get_conversations(
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[ConversationService, Depends(get_conversation_service)],
+    filters: Annotated[ConversationFilters, Depends()],
+):
+    return await service.get_all_conversations(filters, user)
+
+
+@router.get("/{conversation_id}")
+async def get_conversation(
+    conversation_id: UUID,
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[ConversationService, Depends(get_conversation_service)],
+):
+    return await service.get_conversation_by_id(conversation_id)
+
+
+@router.patch("/{conversation_id}")
+async def update_conversation(
+    conversation_id: UUID,
+    payload: ConversationUpdate,
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[ConversationService, Depends(get_conversation_service)],
+):
+    return await service.update_conversation_by_id(conversation_id, payload)
+
+
+@router.delete("/{conversation_id}")
+async def delete_conversation(
+    conversation_id: UUID,
+    user: Annotated[User, Depends(get_current_user)],
+    service: Annotated[ConversationService, Depends(get_conversation_service)],
+):
+    return await service.delete_conversation_by_id(conversation_id)
