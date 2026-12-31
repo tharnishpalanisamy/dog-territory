@@ -116,5 +116,10 @@ export function useChat() {
     if (activeIdRef.current === id) reset();
   }, [reset]);
 
-  return { messages, conversations, activeConversationId, isLoading, isSending, historyError, sendMessage, reset, refreshConversations, selectConversation, deleteConversation };
+  const renameConversation = useCallback(async (id: string, title: string) => {
+    const updated = await chatService.renameConversation(id, title);
+    setConversations((current) => current.map((item) => item.id === id ? updated : item));
+  }, []);
+
+  return { messages, conversations, activeConversationId, isLoading, isSending, historyError, sendMessage, reset, refreshConversations, selectConversation, deleteConversation, renameConversation };
 }

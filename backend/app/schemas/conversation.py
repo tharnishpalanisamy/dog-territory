@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
 
 class ConversationCreate(BaseModel):
@@ -21,4 +21,12 @@ class ConversationFilters(BaseModel):
 
 
 class ConversationUpdate(BaseModel):
-    title: str
+    title: str = Field(min_length=1, max_length=150)
+
+    @field_validator("title")
+    @classmethod
+    def normalize_title(cls, value: str) -> str:
+        title = value.strip()
+        if not title:
+            raise ValueError("Conversation title cannot be empty")
+        return title

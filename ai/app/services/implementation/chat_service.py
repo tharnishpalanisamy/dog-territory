@@ -2,6 +2,7 @@ from app.providers.protocols import LLMProvider
 from app.rag.context import ContextBuilder
 from app.rag.prompts import RagPromptBuilder
 from app.rag.retriever import KnowledgeRetriever
+from .faq_answers import get_faq_answer
 
 
 class ChatService:
@@ -18,6 +19,10 @@ class ChatService:
         self.prompt_builder = prompt_builder
 
     async def chat(self, message: str, history=None) -> dict:
+        faq_answer = get_faq_answer(message)
+        if faq_answer is not None:
+            return {**faq_answer, "model": "faq"}
+
         retrieved_chunks = await self.retriever.retrieve(message)
 
         sources = []

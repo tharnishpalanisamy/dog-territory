@@ -6,3 +6,4 @@ pgvector
 alembic 
 sqlalchemy[asyncio]
 asyncpg 
+ultralytics

@@ -10,5 +10,23 @@
 @keyframes dt-chat-in{from{opacity:0;transform:translateY(7px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes dt-dot{0%,60%,100%{opacity:.4;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}@keyframes dt-chat-notification-radiate{0%{transform:scale(1);opacity:.65}100%{transform:scale(2.5);opacity:0}}
 @media(max-width:600px){.dt-chat-widget{right:14px;bottom:14px;gap:10px}.dt-chat-window{width:calc(100vw - 28px);height:min(650px,calc(100dvh - 102px));min-height:min(360px,calc(100dvh - 102px));border-radius:18px}.dt-chat-toggle{width:63px;height:63px}.dt-chat-header{padding-inline:12px;gap:8px}.dt-chat-avatar{width:39px;height:39px}.dt-chat-title strong{font-size:12px}.dt-chat-title span{font-size:9px}.dt-chat-messages{padding:18px 14px}.dt-chat-composer{padding:10px 11px 9px}}
 @media(max-height:520px){.dt-chat-window{height:calc(100dvh - 92px);min-height:0}.dt-chat-welcome{padding-top:0}.dt-chat-prompts{margin-top:15px}}
+
+/* Keep source names and categories inside the assistant bubble at every width. */
+.dt-chat-sources{width:100%;min-width:0}
+.dt-chat-sources>button{gap:6px}
+.dt-chat-source-count{display:inline-grid;min-width:18px;height:18px;place-items:center;padding:0 5px;border-radius:999px;background:#e9ebff;color:#4f50c9;font-size:10px}
+.dt-chat-sources-toggle{margin-left:auto!important;color:#77829a}
+.dt-chat-sources>ul{display:grid;gap:6px;margin:9px 0 0;padding:0;list-style:none}
+.dt-chat-sources>ul>li{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:4px;padding:7px 8px;border:1px solid #e7eaf2;border-radius:8px;background:#fff;font-size:10px;line-height:1.4}
+.dt-chat-sources>ul>li strong{min-width:0;overflow-wrap:anywhere;font-weight:600;color:#34415f}
+.dt-chat-sources>ul>li span{justify-self:start;min-width:0;max-width:100%;overflow-wrap:anywhere;color:#707b94}
+.dt-chat-history-rename{display:flex;align-items:center;gap:4px;flex:1;min-width:0}
+.dt-chat-history-rename input{flex:1;min-width:0;height:31px;padding:0 8px;border:1px solid #dcdff0;border-radius:8px;background:#fff;color:#34415f;font:inherit;font-size:12px;outline:none}
+.dt-chat-history-rename input:focus{border-color:#aaa8f5;box-shadow:0 0 0 2px #f0f0ff}
+.dt-chat-history-action{width:30px;height:30px;display:grid;place-items:center;flex:none;border:0;border-radius:8px;background:transparent;color:#7c86a0;cursor:pointer}
+.dt-chat-history-action:hover:not(:disabled){background:#efefff;color:var(--dt-primary,#5555f4)}
+.dt-chat-history-action.save{color:#168461}
+.dt-chat-history-action.delete:hover:not(:disabled){background:#fff0ef;color:#b44343}
+.dt-chat-history-action:disabled{opacity:.45;cursor:wait}
 @media(prefers-reduced-motion:reduce){.dt-chat-widget *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 

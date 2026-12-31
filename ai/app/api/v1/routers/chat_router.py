@@ -22,6 +22,6 @@ async def chat(
 
     return ChatResponse(
         response=response["response"],
-        model=settings.gemini_model,
+        model=response.get("model", settings.gemini_model),
         sources=response["sources"],
     )

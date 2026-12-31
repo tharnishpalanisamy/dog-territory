@@ -22,4 +22,8 @@ export const chatService = {
   async deleteConversation(conversationId: string): Promise<void> {
     await api.delete(`/conversations/${conversationId}`);
   },
+  async renameConversation(conversationId: string, title: string): Promise<Conversation> {
+    const { data } = await api.patch<Conversation>(`/conversations/${conversationId}`, { title });
+    return data;
+  },
 };
