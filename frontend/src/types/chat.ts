@@ -3,16 +3,6 @@ export interface ChatSource {
   category: string;
 }
 
-export interface ChatRequest {
-  message: string;
-}
-
-export interface ChatResponse {
-  response: string;
-  model: string;
-  sources: ChatSource[];
-}
-
 export type ChatRole = "user" | "assistant";
 
 export interface ChatMessage {
@@ -37,6 +27,7 @@ export interface ConversationMessage {
   role: ChatRole;
   content: string;
   created_at: string;
+  sources?: ChatSource[];
 }
 
 export interface ConversationSendResponse {

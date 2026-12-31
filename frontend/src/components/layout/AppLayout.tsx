@@ -97,7 +97,7 @@ export default function AppLayout({
         </main>
 
       </div>
-      <ChatbotWidget />
+      {user && <ChatbotWidget />}
     </div>
   );
 }

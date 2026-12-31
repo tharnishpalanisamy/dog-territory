@@ -15,7 +15,7 @@ from .auth import (
     UserRefreshTokenResponse,
     UserResponse,
 )
-from .chat import ChatHistoryMessage, ChatRequest, ChatResponse, ChatSource
+from .chat import ChatHistoryMessage, ChatRequest, ChatSource
 from .clinic import (
     ClinicAssignmentResponse,
     ClinicAssignmentUpdateResponse,
@@ -79,7 +79,12 @@ from .medical_assistance_request import (
     MedicalAssistanceRequestResponse,
     MedicalAssistanceReview,
 )
-from .message import MessageCreate, MessageFilters
+from .message import (
+    ConversationMessageResponse,
+    ConversationSendResponse,
+    MessageCreate,
+    MessageFilters,
+)
 from .password_reset import (
     MessageResponse,
     ResetPasswordRequest,
@@ -147,7 +152,6 @@ __all__ = [
     "AvailableAssignmentFilterParams",
     "ChatHistoryMessage",
     "ChatRequest",
-    "ChatResponse",
     "ChatSource",
     "ClinicAdmissionCreate",
     "ClinicAssignmentResponse",
@@ -169,6 +173,8 @@ __all__ = [
     "ConversationCreateResponse",
     "ConversationFilters",
     "ConversationUpdate",
+    "ConversationMessageResponse",
+    "ConversationSendResponse",
     "DogCreate",
     "DogCreationCollarUpdate",
     "DogCreationImageOut",

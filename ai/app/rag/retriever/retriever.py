@@ -57,7 +57,7 @@ class KnowledgeRetriever:
         )
 
         return reciprocal_rank_fusion(
-            vector_results=vector_results,
+            vector_results=relevant_vector_results,
             text_results=text_results,
             limit=top_k,
         )

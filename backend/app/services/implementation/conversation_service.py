@@ -165,11 +165,13 @@ class ConversationService:
             conversation_id=conversation_id,
             role="user",
             content=payload.content,
+            sources=[],
         )
         ai_message = Message(
             conversation_id=conversation_id,
             role="assistant",
             content=chat_response['response'],
+            sources=chat_response.get("sources", []),
         )
 
         try:

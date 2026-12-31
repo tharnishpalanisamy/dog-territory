@@ -1,11 +1,7 @@
 import api from "../lib/api";
-import type { ChatRequest, ChatResponse, Conversation, ConversationMessage, ConversationSendResponse } from "../types/chat";
+import type { Conversation, ConversationMessage, ConversationSendResponse } from "../types/chat";
 
 export const chatService = {
-  async sendMessage(message: string): Promise<ChatResponse> {
-    const { data } = await api.post<ChatResponse>("/chat/", { message } satisfies ChatRequest);
-    return data;
-  },
   async createConversation(firstMessage: string): Promise<Conversation> {
     // The backend applies its title utility to this seed text before saving.
     const { data } = await api.post<Conversation>("/conversations/", { title: firstMessage });

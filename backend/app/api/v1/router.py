@@ -2,7 +2,6 @@ from app.api.v1.admin import admin_router
 from app.api.v1.assignment import assignment_router
 from app.api.v1.assignment_updates import assignment_update_router
 from app.api.v1.auth import auth_router
-from app.api.v1.chat import chat_router
 from app.api.v1.clinic import clinic_router
 from app.api.v1.conversation import conversation_router
 from app.api.v1.dogs import dog_router
@@ -53,4 +52,3 @@ router.include_router(medical_assistance_request_router)
 router.include_router(medical_assignment_update_router)
 router.include_router(veterinary_record_router)
 router.include_router(veterinary_record_legacy_router)
-router.include_router(chat_router)

@@ -26,8 +26,3 @@ class ChatSource(BaseModel):
     document: str
     category: str
 
-
-class ChatResponse(BaseModel):
-    response: str
-    model: str
-    sources: list[ChatSource] = Field(default_factory=list)

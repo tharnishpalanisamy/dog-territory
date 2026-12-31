@@ -20,15 +20,6 @@ class ChatService:
     async def chat(self, message: str, history=None) -> dict:
         retrieved_chunks = await self.retriever.retrieve(message)
 
-        if not retrieved_chunks:
-            return {
-                "response": (
-                    "The available Dog Territory documentation "
-                    "doesn't contain enough information to answer "
-                    "your question."
-                ),
-                "sources": [],
-            }
         sources = []
 
         for chunk, _ in retrieved_chunks:
@@ -38,6 +29,7 @@ class ChatService:
                     "category": chunk.chunk_metadata.get("category", "General"),
                 }
             )
+
         context = self.context_builder.build(retrieved_chunks)
 
         prompt = self.prompt_builder.build(
@@ -46,10 +38,23 @@ class ChatService:
         )
 
         contents = [
-            {"role": "model" if item.role == "assistant" else "user", "parts": [{"text": item.content}]}
+            {
+                "role": "model" if item.role == "assistant" else "user",
+                "parts": [{"text": item.content}],
+            }
             for item in (history or [])
         ]
-        contents.append({"role": "user", "parts": [{"text": prompt}]})
+
+        contents.append(
+            {
+                "role": "user",
+                "parts": [{"text": prompt}],
+            }
+        )
+
         result = await self.llm_provider.generate_response(contents)
 
-        return {"response": result, "sources": sources}
+        return {
+            "response": result,
+            "sources": sources,
+        }

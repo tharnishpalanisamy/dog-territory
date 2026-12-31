@@ -4,8 +4,8 @@ import { chatService } from "../services/chatService";
 import type { ChatMessage, Conversation } from "../types/chat";
 import { createMessageId, getChatErrorMessage } from "../utils/chatHelpers";
 
-function toChatMessage(message: { id: string; role: "user" | "assistant"; content: string; created_at: string }): ChatMessage {
-  return { id: message.id, role: message.role, content: message.content, timestamp: new Date(message.created_at) };
+function toChatMessage(message: { id: string; role: "user" | "assistant"; content: string; created_at: string; sources?: ChatMessage["sources"] }): ChatMessage {
+  return { id: message.id, role: message.role, content: message.content, timestamp: new Date(message.created_at), sources: message.sources };
 }
 
 function getHistoryErrorMessage(error: unknown): string {

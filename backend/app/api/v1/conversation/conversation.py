@@ -7,6 +7,8 @@ from app.schemas import (
     ConversationCreate,
     ConversationCreateResponse,
     ConversationFilters,
+    ConversationMessageResponse,
+    ConversationSendResponse,
     ConversationUpdate,
     MessageCreate,
     MessageFilters,
@@ -65,7 +67,7 @@ async def delete_conversation(
     return await service.delete_conversation_by_id(conversation_id, user)
 
 
-@router.post("/{conversation_id}/chat")
+@router.post("/{conversation_id}/chat", response_model=ConversationSendResponse)
 async def chat(
     conversation_id: UUID,
     payload: MessageCreate,
@@ -75,7 +77,10 @@ async def chat(
     return await service.create_message(conversation_id, payload, user)
 
 
-@router.get("/{conversation_id}/messages")
+@router.get(
+    "/{conversation_id}/messages",
+    response_model=list[ConversationMessageResponse],
+)
 async def get_conversation_messages(
     conversation_id: UUID,
     user: Annotated[User, Depends(get_current_user)],

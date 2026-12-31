@@ -1,8 +1,30 @@
-from pydantic import BaseModel, Field, field_validator
+from datetime import datetime
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.schemas.chat import ChatSource
 
 
 class MessageCreate(BaseModel):
     content: str = Field(min_length=1, max_length=4000)
+
+
+class ConversationMessageResponse(BaseModel):
+    id: UUID
+    role: Literal["user", "assistant"]
+    content: str
+    created_at: datetime
+    sources: list[ChatSource] = Field(default_factory=list)
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ConversationSendResponse(BaseModel):
+    conversation_id: UUID
+    user_message: ConversationMessageResponse
+    assistant_message: ConversationMessageResponse
 
 
 class MessageFilters(BaseModel):

@@ -7,9 +7,11 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    JSON,
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -47,6 +49,10 @@ class Message(Base):
     role: Mapped[str] = mapped_column(String(10), nullable=False)
 
     content: Mapped[str] = mapped_column(Text, nullable=False)
+
+    sources: Mapped[list[dict]] = mapped_column(
+        JSON, nullable=False, default=list, server_default=text("'[]'")
+    )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
