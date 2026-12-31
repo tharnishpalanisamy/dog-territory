@@ -4,6 +4,7 @@ from uuid import UUID as PyUUID
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import setting
 from app.exceptions import ConversationNotFound, NotAuthorizedException
 from app.models import Conversation, Message, User
 from app.repositories.implementation import ConversationRepository, MessageRepository
@@ -16,7 +17,6 @@ from app.schemas import (
     MessageFilters,
 )
 from app.services.implementation import ChatService
-from app.core.config import setting
 
 
 class ConversationService:
@@ -53,7 +53,9 @@ class ConversationService:
         if result is None:
             raise ConversationNotFound("Conversation not found!")
         if result.user_id != user.id:
-            raise NotAuthorizedException("User is not authorized to access this conversation")
+            raise NotAuthorizedException(
+                "User is not authorized to access this conversation"
+            )
         return result
 
     async def update_conversation_by_id(
@@ -63,7 +65,9 @@ class ConversationService:
         if conversation is None:
             raise ConversationNotFound("Conversation not found!")
         if conversation.user_id != user.id:
-            raise NotAuthorizedException("User is not authorized to access this conversation")
+            raise NotAuthorizedException(
+                "User is not authorized to access this conversation"
+            )
 
         try:
             result = await self.repository.update(conversation, payload.title)
@@ -78,7 +82,9 @@ class ConversationService:
         if conversation is None:
             raise ConversationNotFound("Conversation not found!")
         if conversation.user_id != user.id:
-            raise NotAuthorizedException("User is not authorized to access this conversation")
+            raise NotAuthorizedException(
+                "User is not authorized to access this conversation"
+            )
         try:
             result = await self.repository.delete_by_id(conversation_id)
             await self.db.commit()
