@@ -3,12 +3,14 @@
 Revision ID: b84c2e9f610a
 Revises: 9c4e1a7b2d60
 """
-from typing import Sequence, Union
-from alembic import op
+
+from collections.abc import Sequence
+
 import sqlalchemy as sa
+from alembic import op
 
 revision: str = "b84c2e9f610a"
-down_revision: Union[str, Sequence[str], None] = "9c4e1a7b2d60"
+down_revision: str | Sequence[str] | None = "9c4e1a7b2d60"
 branch_labels = None
 depends_on = None
 
@@ -17,43 +19,114 @@ def upgrade() -> None:
     op.create_table(
         "dog_vaccinations",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("dog_id", sa.Integer(), sa.ForeignKey("dogs.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("veterinarian_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="RESTRICT"), nullable=False),
-        sa.Column("legacy_veterinary_record_id", sa.Integer(), sa.ForeignKey("veterinary_records.id", ondelete="SET NULL"), nullable=True, unique=True),
+        sa.Column(
+            "dog_id",
+            sa.Integer(),
+            sa.ForeignKey("dogs.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
+        sa.Column(
+            "veterinarian_id",
+            sa.Integer(),
+            sa.ForeignKey("users.id", ondelete="RESTRICT"),
+            nullable=False,
+        ),
+        sa.Column(
+            "legacy_veterinary_record_id",
+            sa.Integer(),
+            sa.ForeignKey("veterinary_records.id", ondelete="SET NULL"),
+            nullable=True,
+            unique=True,
+        ),
         sa.Column("vaccine_name", sa.String(150), nullable=False),
         sa.Column("dosage", sa.String(100), nullable=True),
         sa.Column("administered_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("next_due_date", sa.DateTime(timezone=True), nullable=True),
         sa.Column("notes", sa.Text(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.func.now(),
+            nullable=False,
+        ),
     )
     op.create_index("ix_dog_vaccinations_id", "dog_vaccinations", ["id"])
     op.create_index("ix_dog_vaccinations_dog_id", "dog_vaccinations", ["dog_id"])
-    op.create_index("ix_dog_vaccinations_veterinarian_id", "dog_vaccinations", ["veterinarian_id"])
+    op.create_index(
+        "ix_dog_vaccinations_veterinarian_id", "dog_vaccinations", ["veterinarian_id"]
+    )
     op.create_table(
         "dog_vaccination_audits",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("vaccination_id", sa.Integer(), sa.ForeignKey("dog_vaccinations.id", ondelete="RESTRICT"), nullable=False),
-        sa.Column("changed_by", sa.Integer(), sa.ForeignKey("users.id", ondelete="RESTRICT"), nullable=False),
+        sa.Column(
+            "vaccination_id",
+            sa.Integer(),
+            sa.ForeignKey("dog_vaccinations.id", ondelete="RESTRICT"),
+            nullable=False,
+        ),
+        sa.Column(
+            "changed_by",
+            sa.Integer(),
+            sa.ForeignKey("users.id", ondelete="RESTRICT"),
+            nullable=False,
+        ),
         sa.Column("previous_values", sa.JSON(), nullable=False),
-        sa.Column("changed_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+        sa.Column(
+            "changed_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.func.now(),
+            nullable=False,
+        ),
     )
-    op.create_index("ix_dog_vaccination_audits_vaccination_id", "dog_vaccination_audits", ["vaccination_id"])
-    op.create_index("ix_dog_vaccination_audits_changed_by", "dog_vaccination_audits", ["changed_by"])
+    op.create_index(
+        "ix_dog_vaccination_audits_vaccination_id",
+        "dog_vaccination_audits",
+        ["vaccination_id"],
+    )
+    op.create_index(
+        "ix_dog_vaccination_audits_changed_by", "dog_vaccination_audits", ["changed_by"]
+    )
     op.create_table(
         "dog_creation_vaccination_archive",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("veterinary_record_id", sa.Integer(), sa.ForeignKey("veterinary_records.id", ondelete="CASCADE"), nullable=False, unique=True),
-        sa.Column("dog_creation_request_id", sa.Integer(), sa.ForeignKey("dog_creation_requests.id", ondelete="SET NULL"), nullable=True),
-        sa.Column("veterinarian_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="RESTRICT"), nullable=False),
-        sa.Column("vaccination_id", sa.Integer(), sa.ForeignKey("dog_vaccinations.id", ondelete="SET NULL"), nullable=True),
-        sa.Column("was_administered", sa.Boolean(), nullable=False, server_default=sa.true()),
+        sa.Column(
+            "veterinary_record_id",
+            sa.Integer(),
+            sa.ForeignKey("veterinary_records.id", ondelete="CASCADE"),
+            nullable=False,
+            unique=True,
+        ),
+        sa.Column(
+            "dog_creation_request_id",
+            sa.Integer(),
+            sa.ForeignKey("dog_creation_requests.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
+        sa.Column(
+            "veterinarian_id",
+            sa.Integer(),
+            sa.ForeignKey("users.id", ondelete="RESTRICT"),
+            nullable=False,
+        ),
+        sa.Column(
+            "vaccination_id",
+            sa.Integer(),
+            sa.ForeignKey("dog_vaccinations.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
+        sa.Column(
+            "was_administered", sa.Boolean(), nullable=False, server_default=sa.true()
+        ),
         sa.Column("vaccine_name", sa.String(150), nullable=False),
         sa.Column("administered_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("next_due_date", sa.DateTime(timezone=True), nullable=True),
         sa.Column("notes", sa.Text(), nullable=True),
     )
-    op.create_index("ix_dog_creation_vaccination_archive_dog_creation_request_id", "dog_creation_vaccination_archive", ["dog_creation_request_id"])
+    op.create_index(
+        "ix_dog_creation_vaccination_archive_dog_creation_request_id",
+        "dog_creation_vaccination_archive",
+        ["dog_creation_request_id"],
+    )
 
     # Preserve every legacy vaccination entry, including pending and orphaned records.
     op.execute("""
@@ -116,9 +189,23 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.add_column("veterinary_records", sa.Column("vaccination_administered", sa.Boolean(), server_default=sa.false(), nullable=False))
-    op.add_column("veterinary_records", sa.Column("vaccination_date", sa.DateTime(timezone=True), nullable=True))
-    op.add_column("veterinary_records", sa.Column("next_booster_due_date", sa.DateTime(timezone=True), nullable=True))
+    op.add_column(
+        "veterinary_records",
+        sa.Column(
+            "vaccination_administered",
+            sa.Boolean(),
+            server_default=sa.false(),
+            nullable=False,
+        ),
+    )
+    op.add_column(
+        "veterinary_records",
+        sa.Column("vaccination_date", sa.DateTime(timezone=True), nullable=True),
+    )
+    op.add_column(
+        "veterinary_records",
+        sa.Column("next_booster_due_date", sa.DateTime(timezone=True), nullable=True),
+    )
     op.execute("""
         UPDATE veterinary_records vr SET vaccination_administered = a.was_administered,
             vaccination_date = a.administered_at, next_booster_due_date = a.next_due_date
@@ -137,12 +224,23 @@ def downgrade() -> None:
                true, administered_at, next_due_date
         FROM dog_vaccinations WHERE legacy_veterinary_record_id IS NULL
     """)
-    op.drop_index("ix_dog_creation_vaccination_archive_dog_creation_request_id", table_name="dog_creation_vaccination_archive")
+    op.drop_index(
+        "ix_dog_creation_vaccination_archive_dog_creation_request_id",
+        table_name="dog_creation_vaccination_archive",
+    )
     op.drop_table("dog_creation_vaccination_archive")
-    op.drop_index("ix_dog_vaccination_audits_changed_by", table_name="dog_vaccination_audits")
-    op.drop_index("ix_dog_vaccination_audits_vaccination_id", table_name="dog_vaccination_audits")
+    op.drop_index(
+        "ix_dog_vaccination_audits_changed_by", table_name="dog_vaccination_audits"
+    )
+    op.drop_index(
+        "ix_dog_vaccination_audits_vaccination_id", table_name="dog_vaccination_audits"
+    )
     op.drop_table("dog_vaccination_audits")
-    op.drop_constraint("dog_vaccinations_legacy_veterinary_record_id_fkey", "dog_vaccinations", type_="foreignkey")
+    op.drop_constraint(
+        "dog_vaccinations_legacy_veterinary_record_id_fkey",
+        "dog_vaccinations",
+        type_="foreignkey",
+    )
     op.drop_index("ix_dog_vaccinations_veterinarian_id", table_name="dog_vaccinations")
     op.drop_index("ix_dog_vaccinations_dog_id", table_name="dog_vaccinations")
     op.drop_index("ix_dog_vaccinations_id", table_name="dog_vaccinations")

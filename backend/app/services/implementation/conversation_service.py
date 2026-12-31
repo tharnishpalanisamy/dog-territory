@@ -17,6 +17,7 @@ from app.schemas import (
     MessageFilters,
 )
 from app.services.implementation import ChatService
+from app.utilities.conversation import generate_conversation_title
 
 
 class ConversationService:
@@ -34,7 +35,11 @@ class ConversationService:
 
     async def create_conversation(self, payload: ConversationCreate, user: User):
         try:
-            conversation = Conversation(user_id=user.id, title=payload.title)
+            # The frontend sends the first user message as `title` when there
+            # is no active conversation. Derive and persist the title here so
+            # title formatting has one authoritative implementation.
+            title = generate_conversation_title(payload.title)
+            conversation = Conversation(user_id=user.id, title=title)
             result = await self.repository.create(conversation)
             await self.db.commit()
             return result
@@ -144,63 +149,33 @@ class ConversationService:
         if conversation is None or conversation.user_id != user.id:
             raise ConversationNotFound("Conversation not found!")
 
-        # 1. Retrieve previous conversation history.
-        history = await self.message_repository.get_by_conversation_id(
-            conversation_id,
-            {
-                "skip": 0,
-                "limit": setting.CHAT_HISTORY_LIMIT,
-                "order": "desc",
-            },
+        # ChatService fetches this conversation's saved history and attaches it
+        # to the request before calling the AI. The pending question is included
+        # in the request but is not saved until an AI response succeeds.
+        chat_request = ChatRequest(
+            message=payload.content,
         )
 
-        # Convert newest-first to chronological order.
-        history.reverse()
+        # Generate the response before persisting either message. If this
+        # call fails, the conversation remains unchanged in the database.
+        chat_response = await self.chat_service.chat(chat_request, conversation_id)
 
-        # 2. Create user message.
+        # Persist the exchange together after the AI responds successfully.
         user_message = Message(
             conversation_id=conversation_id,
             role="user",
             content=payload.content,
         )
-
-        try:
-            await self.message_repository.create(user_message)
-
-            conversation.updated_at = datetime.now(UTC)
-
-            await self.db.commit()
-        except Exception:
-            await self.db.rollback()
-            raise
-
-        # 3. Prepare AI request.
-        chat_request = ChatRequest(
-            message=payload.content,
-            history=[
-                {
-                    "role": message.role,
-                    "content": message.content,
-                }
-                for message in history
-            ],
-        )
-
-        # 4. Generate AI response.
-        chat_response = await self.chat_service.chat(chat_request)
-
-        # 5. Persist assistant response.
         ai_message = Message(
             conversation_id=conversation_id,
             role="assistant",
-            content=chat_response.response,
+            content=chat_response['response'],
         )
 
         try:
+            await self.message_repository.create(user_message)
             await self.message_repository.create(ai_message)
-
             conversation.updated_at = datetime.now(UTC)
-
             await self.db.commit()
         except Exception:
             await self.db.rollback()

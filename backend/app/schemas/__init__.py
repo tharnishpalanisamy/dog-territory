@@ -15,7 +15,7 @@ from .auth import (
     UserRefreshTokenResponse,
     UserResponse,
 )
-from .chat import ChatRequest, ChatResponse, ChatSource
+from .chat import ChatHistoryMessage, ChatRequest, ChatResponse, ChatSource
 from .clinic import (
     ClinicAssignmentResponse,
     ClinicAssignmentUpdateResponse,
@@ -145,6 +145,7 @@ __all__ = [
     "AssignmentUpdatePatch",
     "AssignmentUpdateResponse",
     "AvailableAssignmentFilterParams",
+    "ChatHistoryMessage",
     "ChatRequest",
     "ChatResponse",
     "ChatSource",

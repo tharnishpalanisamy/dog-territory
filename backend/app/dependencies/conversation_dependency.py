@@ -5,20 +5,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database.connection import get_db
 from app.dependencies.chat_dependency import get_chat_service
+from app.dependencies.conversation_repository_dependency import (
+    get_conversation_repository,
+    get_message_repository,
+)
 from app.repositories.implementation import ConversationRepository, MessageRepository
 from app.services.implementation import ChatService, ConversationService
-
-
-def get_conversation_repository(
-    db: Annotated[AsyncSession, Depends(get_db)],
-) -> ConversationRepository:
-    return ConversationRepository(db)
-
-
-def get_message_repository(
-    db: Annotated[AsyncSession, Depends(get_db)],
-) -> MessageRepository:
-    return MessageRepository(db)
 
 
 def get_conversation_service(

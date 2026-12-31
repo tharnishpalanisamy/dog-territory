@@ -4,6 +4,7 @@ from app.api.v1.assignment_updates import assignment_update_router
 from app.api.v1.auth import auth_router
 from app.api.v1.chat import chat_router
 from app.api.v1.clinic import clinic_router
+from app.api.v1.conversation import conversation_router
 from app.api.v1.dogs import dog_router
 from app.api.v1.dogs.dog_creation_router import (
     admin_router as admin_dog_creation_router,
@@ -32,6 +33,8 @@ router = APIRouter(prefix="/api/v1")
 
 router.include_router(public_router)
 router.include_router(user_router)
+router.include_router(conversation_router)
+
 router.include_router(admin_router)
 
 router.include_router(auth_router)

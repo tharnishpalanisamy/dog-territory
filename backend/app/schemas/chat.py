@@ -1,16 +1,18 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
-class HistoricalMessage(BaseModel):
+class ChatHistoryMessage(BaseModel):
     role: Literal["user", "assistant"]
-    content: str = Field(min_length=1, max_length=10000)
+    content: str
+
+    model_config = ConfigDict(from_attributes=True)
 
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=10000)
-    history: list[HistoricalMessage] = Field(default_factory=list)
+    history: list[ChatHistoryMessage] = Field(default_factory=list)
 
     @field_validator("message")
     @classmethod

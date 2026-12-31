@@ -12,12 +12,14 @@ from app.schemas import (
     MessageFilters,
 )
 from app.services.implementation import ConversationService
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Response, status
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
 
 
-@router.post("/", response_model=ConversationCreateResponse)
+@router.post(
+    "/", response_model=ConversationCreateResponse, status_code=status.HTTP_201_CREATED
+)
 async def create_conversation(
     payload: ConversationCreate,
     user: Annotated[User, Depends(get_current_user)],
@@ -28,7 +30,7 @@ async def create_conversation(
 
 @router.get("/")
 async def get_conversations(
-    user: Annotated[User, Depends(get_current_user)],
+    user: Annotated[User, Depends(get_current_user)], 
     service: Annotated[ConversationService, Depends(get_conversation_service)],
     filters: Annotated[ConversationFilters, Depends()],
 ):
@@ -70,7 +72,7 @@ async def chat(
     user: Annotated[User, Depends(get_current_user)],
     service: Annotated[ConversationService, Depends(get_conversation_service)],
 ):
-    return await service.create_message(conversation_id,payload, user)
+    return await service.create_message(conversation_id, payload, user)
 
 
 @router.get("/{conversation_id}/messages")
