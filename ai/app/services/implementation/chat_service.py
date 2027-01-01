@@ -2,6 +2,7 @@ from app.providers.protocols import LLMProvider
 from app.rag.context import ContextBuilder
 from app.rag.prompts import RagPromptBuilder
 from app.rag.retriever import KnowledgeRetriever
+
 from .faq_answers import get_faq_answer
 
 

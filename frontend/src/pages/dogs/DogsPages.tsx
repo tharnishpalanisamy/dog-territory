@@ -285,7 +285,7 @@ export default function ExploreDogs() {
           variant="primary"
           className="shrink-0"
           onClick={() =>
-            navigate("/user/reports/create?report_type=uncollared")
+            navigate(`${routeRoot}/reports/create?report_type=uncollared`)
           }
         >
           Report a sighting
@@ -438,7 +438,7 @@ export default function ExploreDogs() {
               variant="primary"
               className="mt-5"
               onClick={() =>
-                navigate("/user/reports/create?report_type=uncollared")
+                navigate(`${routeRoot}/reports/create?report_type=uncollared`)
               }
             >
               Report a sighting

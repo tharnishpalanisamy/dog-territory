@@ -7,3 +7,4 @@ alembic
 sqlalchemy[asyncio]
 asyncpg 
 ultralytics
+multipart

@@ -57,4 +57,4 @@ class Settings(BaseSettings):
     )
 
 
-setting = Settings()
+setting = Settings()  # type: ignore[call-arg]

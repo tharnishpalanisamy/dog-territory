@@ -32,7 +32,12 @@ export function VolunteerDogCreationPage() {
   const [assignments,setAssignments]=useState<IdentificationAssignment[]>([]);
   const refresh = async () => { const r = await api.get("/dog-creation-requests/mine"); setItems(r.data.items); };
   const refreshAssignments = async () => { const [assigned,available]=await Promise.all([api.get<IdentificationAssignment[]>("/assignments/assigned",{params:{task_type:"dog_identification"}}),api.get<IdentificationAssignment[]>("/assignments/available",{params:{task_type:"dog_identification"}})]); const combined=[...assigned.data,...available.data];setAssignments([...new Map(combined.map(x=>[x.id,x])).values()]); };
-  useEffect(() => { void Promise.all([refresh(),refreshAssignments()]).catch(() => setError("Could not load your dog requests or assignments.")); }, []);
+  useEffect(() => {
+    // These are independent page sections. An unavailable assignment lookup
+    // must not surface as a dog request form error (or block request history).
+    void refresh().catch(() => setItems([]));
+    void refreshAssignments().catch(() => setAssignments([]));
+  }, []);
   const submit = async (event: React.FormEvent) => {
     event.preventDefault(); setBusy(true); setError("");
     try {
